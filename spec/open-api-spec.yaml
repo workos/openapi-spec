@@ -17188,6 +17188,126 @@ paths:
       tags:
         - user-management.redirect-uris
   /user_management/redirect_uris/{id}:
+    get:
+      description: Gets a redirect URI of an application.
+      operationId: RedirectUrisController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The ID of the redirect URI.
+          schema:
+            type: string
+            example: redir_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: Redirect URI retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedirectUri'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Redirect URI not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: 'Redirect URI not found: ''redir_01EHZNVPK3SFK441A1RGBFSHRT''.'
+      summary: Get a redirect URI
+      tags:
+        - user-management.redirect-uris
+    patch:
+      description: >-
+        Updates a redirect URI. Setting `default` to `true` makes it the
+        application's default redirect URI in place of the previous one. An
+        application always has one default, so `default` cannot be set to
+        `false` on the current default; set another redirect URI as the default
+        instead.
+      operationId: RedirectUrisController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The ID of the redirect URI to update.
+          schema:
+            type: string
+            example: redir_01EHZNVPK3SFK441A1RGBFSHRT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRedirectUriDto'
+      responses:
+        '200':
+          description: Redirect URI updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RedirectUri'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Redirect URI not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: 'Redirect URI not found: ''redir_01EHZNVPK3SFK441A1RGBFSHRT''.'
+        '409':
+          description: The default redirect URI changed while the request was processing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  The default redirect URI changed while this request was
+                  processing. Retry the request.
+        '422':
+          description: >-
+            Validation failed, or the redirect URI cannot take the requested
+            `default` value.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorBody'
+                  - $ref: '#/components/schemas/DefaultRedirectUriRequiredErrorBody'
+                  - $ref: >-
+                      #/components/schemas/WildcardDefaultRedirectUriNotAllowedErrorBody
+              example:
+                code: default_redirect_uri_required
+                message: >-
+                  An application must have a default redirect URI. Set another
+                  redirect URI as the default instead.
+        '503':
+          description: Another request is modifying the application's redirect URIs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Another request is modifying redirect URIs. Retry the request.
+      summary: Update a redirect URI
+      tags:
+        - user-management.redirect-uris
     delete:
       description: Deletes a redirect URI from an application.
       operationId: RedirectUrisController_delete
@@ -25073,6 +25193,7 @@ components:
         - connection_type_not_updatable
         - connection_type_or_options_required
         - daily_quota_exceeded
+        - default_redirect_uri_required
         - directory_sync_disabled
         - directory_sync_in_progress
         - directory_sync_rate_limited
@@ -25223,6 +25344,7 @@ components:
         - user_not_member_of_organization
         - user_session_ended
         - verification_id_required
+        - wildcard_default_redirect_uri_not_allowed
         - wrong_account
     ErrorBodyWithCode:
       type: object
@@ -25989,6 +26111,26 @@ components:
           description: The error code identifying the type of error.
           example: invalid_refresh_token
           const: invalid_refresh_token
+        message: *ref_29
+      required: *ref_30
+    DefaultRedirectUriRequiredErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: default_redirect_uri_required
+          const: default_redirect_uri_required
+        message: *ref_29
+      required: *ref_30
+    WildcardDefaultRedirectUriNotAllowedErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: wildcard_default_redirect_uri_not_allowed
+          const: wildcard_default_redirect_uri_not_allowed
         message: *ref_29
       required: *ref_30
     InvitationInvalidOAuthErrorBody:
@@ -46001,6 +46143,15 @@ components:
         - default
         - created_at
         - updated_at
+    UpdateRedirectUriDto:
+      type: object
+      properties:
+        default:
+          type: boolean
+          description: >-
+            Whether this is the application's default redirect URI. Setting it
+            to `true` replaces the previous default.
+          example: true
     SamlIdpSigningCertificate:
       type: object
       properties:
