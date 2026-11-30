@@ -16099,6 +16099,221 @@ paths:
       summary: Update JWT template
       tags:
         - user-management.jwt-template
+  /user_management/logout_uris:
+    post:
+      description: >-
+        Creates a new logout URI for the API key's application. The first logout
+        URI of an application becomes its default.
+      operationId: LogoutUrisController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                uri:
+                  type: string
+                  minLength: 1
+                  description: The logout URI to create.
+                  example: https://example.com/signed-out
+              required:
+                - uri
+              description: The logout URI to add to the application.
+      responses:
+        '201':
+          description: Logout URI created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutUri'
+              example:
+                object: logout_uri
+                id: logout_uri_01EHZNVPK3SFK441A1RGBFSHRT
+                uri: https://example.com/signed-out
+                default: true
+                created_at: '2026-01-15T12:00:00.000Z'
+                updated_at: '2026-01-15T12:00:00.000Z'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '409':
+          description: The application already has this logout URI.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+              example:
+                code: duplicate_logout_uri
+                message: Logout URI 'https://example.com/signed-out' already exists.
+        '422':
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidLogoutUriErrorBody'
+                  - $ref: '#/components/schemas/InvalidWildcardLogoutUriErrorBody'
+                  - $ref: '#/components/schemas/ErrorBodyWithCodeFieldErrors'
+              example:
+                code: invalid_logout_uri
+                message: >-
+                  We were not able to save the 'example.com/signed-out' logout
+                  URI. Make sure it is a valid URI.
+      summary: Create a logout URI
+      tags:
+        - user-management.logout-uris
+    get:
+      description: Lists the logout URIs of the API key's application.
+      operationId: LogoutUrisController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `before="obj_123"` to fetch a new batch
+            of objects before `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ123456789ABCDEFGHIJ
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `after="obj_123"` to fetch a new batch
+            of objects after `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ987654321KJIHGFEDCBA
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: >-
+            Order the results by the creation time. Supported values are `"asc"`
+            (ascending), `"desc"` (descending), and `"normal"` (descending with
+            reversed cursor semantics where `before` fetches older records and
+            `after` fetches newer records). Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+      responses:
+        '200':
+          description: Logout URIs listed successfully.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      object:
+                        type: string
+                        description: Indicates this is a list response.
+                        const: list
+                      list_metadata:
+                        type: object
+                        properties:
+                          before:
+                            type:
+                              - string
+                              - 'null'
+                            description: >-
+                              An object ID that defines your place in the list.
+                              When the ID is not present, you are at the start
+                              of the list.
+                            example: logout_uri_01HXYZ123456789ABCDEFGHIJ
+                          after:
+                            type:
+                              - string
+                              - 'null'
+                            description: >-
+                              An object ID that defines your place in the list.
+                              When the ID is not present, you are at the end of
+                              the list.
+                            example: logout_uri_01HXYZ987654321KJIHGFEDCBA
+                        required:
+                          - before
+                          - after
+                        description: >-
+                          Pagination cursors for navigating between pages of
+                          results.
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        description: The list of records for the current page.
+                        items:
+                          $ref: '#/components/schemas/LogoutUri'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+      summary: List logout URIs
+      tags:
+        - user-management.logout-uris
+  /user_management/logout_uris/{id}:
+    delete:
+      description: >-
+        Deletes a logout URI from the API key's application. If it was the
+        default, the application's oldest remaining logout URI becomes the
+        default.
+      operationId: LogoutUrisController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The ID of the logout URI to delete.
+          schema:
+            type: string
+            example: logout_uri_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: Logout URI deleted successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Logout URI not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: 'Logout URI not found: ''logout_uri_01EHZNVPK3SFK441A1RGBFSHRT''.'
+      summary: Delete a logout URI
+      tags:
+        - user-management.logout-uris
   /user_management/magic_auth:
     post:
       description: >-
@@ -20582,6 +20797,8 @@ tags:
     description: Manage user invitations.
   - name: user-management.jwt-template
     description: Manage JWT templates.
+  - name: user-management.logout-uris
+    description: Manage logout URIs.
   - name: user-management.magic-auth
     description: Magic auth endpoints.
   - name: user-management.multi-factor-authentication
@@ -25204,6 +25421,7 @@ components:
         - domain_already_verified
         - duplicate_endpoint
         - duplicate_group_role_assignment
+        - duplicate_logout_uri
         - email_already_in_use
         - email_already_invited
         - email_already_invited_to_organization
@@ -25247,6 +25465,7 @@ components:
         - invalid_issuer_metadata
         - invalid_issuer_url
         - invalid_locale
+        - invalid_logout_uri
         - invalid_metadata
         - invalid_one_time_code
         - invalid_organization
@@ -25261,6 +25480,7 @@ components:
         - invalid_state
         - invalid_url
         - invalid_user_access_token
+        - invalid_wildcard_logout_uri
         - invitation_email_not_sent
         - invite_accepted
         - invite_expired
@@ -26070,6 +26290,26 @@ components:
           description: The error code identifying the type of error.
           example: connection_type_not_updatable
           const: connection_type_not_updatable
+        message: *ref_29
+      required: *ref_30
+    InvalidLogoutUriErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_logout_uri
+          const: invalid_logout_uri
+        message: *ref_29
+      required: *ref_30
+    InvalidWildcardLogoutUriErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_wildcard_logout_uri
+          const: invalid_wildcard_logout_uri
         message: *ref_29
       required: *ref_30
     ConnectedAccountLimitReachedErrorBody:
@@ -42647,6 +42887,45 @@ components:
       required:
         - object
         - content
+        - created_at
+        - updated_at
+    LogoutUri:
+      type: object
+      properties:
+        object:
+          type: string
+          description: The object type.
+          const: logout_uri
+        id:
+          type: string
+          description: The ID of the logout URI.
+          example: logout_uri_01EHZNVPK3SFK441A1RGBFSHRT
+        uri:
+          type: string
+          description: The logout URI.
+          example: https://example.com/signed-out
+        default:
+          type: boolean
+          description: >-
+            Whether this is the default logout URI. Users are redirected to the
+            default when a logout request does not name another allowed logout
+            URI.
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          description: The timestamp when the logout URI was created.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          type: string
+          format: date-time
+          description: The timestamp when the logout URI was last updated.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - id
+        - uri
+        - default
         - created_at
         - updated_at
     OrganizationDomainStandAlone:
