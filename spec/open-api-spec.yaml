@@ -2443,6 +2443,9 @@ paths:
                   - $ref: '#/components/schemas/EmailChangeNotAllowedErrorBody'
                   - $ref: '#/components/schemas/EmailNotAvailableErrorBody'
                   - $ref: '#/components/schemas/InvalidEmailErrorBody'
+                  - $ref: '#/components/schemas/InvalidOrganizationIdErrorBody'
+                  - $ref: >-
+                      #/components/schemas/InvalidOrganizationMembershipErrorBody
                   - $ref: '#/components/schemas/ErrorBodyWithError'
         '404':
           description: Not Found
@@ -20605,6 +20608,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/UserConsentOption'
+        organization_id:
+          type: string
+          description: >-
+            The ID of the organization to bind the authorization to. The user
+            must be an active member of it, and the organization picker is not
+            shown.
+          example: org_01EHZNVPK3SFK441A1RGBFSHRT
       required:
         - external_auth_id
         - user
@@ -25120,6 +25130,7 @@ components:
         - invalid_one_time_code
         - invalid_organization
         - invalid_organization_id
+        - invalid_organization_membership
         - invalid_password_hash
         - invalid_pending_authentication_token
         - invalid_refresh_token
@@ -25829,6 +25840,26 @@ components:
           const: invalid_email
         message: *ref_29
       required: *ref_30
+    InvalidOrganizationIdErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_organization_id
+          const: invalid_organization_id
+        message: *ref_29
+      required: *ref_30
+    InvalidOrganizationMembershipErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_organization_membership
+          const: invalid_organization_membership
+        message: *ref_29
+      required: *ref_30
     EmailAlreadyInUseErrorBody:
       type: object
       properties:
@@ -26130,16 +26161,6 @@ components:
           description: The error code identifying the type of error.
           example: invalid_locale
           const: invalid_locale
-        message: *ref_29
-      required: *ref_30
-    InvalidOrganizationIdErrorBody:
-      type: object
-      properties:
-        code:
-          type: string
-          description: The error code identifying the type of error.
-          example: invalid_organization_id
-          const: invalid_organization_id
         message: *ref_29
       required: *ref_30
     CodeChallengeNotFoundErrorBody:
