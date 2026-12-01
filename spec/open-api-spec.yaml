@@ -11555,12 +11555,11 @@ paths:
           description: >-
             The request body is invalid. Possible reasons: the body is empty (at
             least one of `enabled`, `scopes`, `client_id`, or `config` must be
-            provided); `client_id` and `client_secret` are not provided
-            together; `client_id`/`client_secret` were supplied for a provider
-            that does not support organization-managed credentials; or `config`
-            contains a field the provider does not declare, a value that does
-            not match that field's pattern, or was supplied for a provider whose
-            credentials are not organization-managed.
+            provided); a credential is blank or a secret is supplied without a
+            client ID; public OAuth client saves are not enabled; credentials
+            were supplied for a provider that does not support
+            organization-managed credentials; or `config` is invalid for this
+            provider.
           content:
             application/json:
               schema:
@@ -23024,8 +23023,8 @@ components:
         client_secret:
           type: string
           description: >-
-            OAuth client secret for the provider app. Required when `type` is
-            `custom`; omit for `organization`.
+            OAuth client secret for the provider app. Omit for eligible public
+            OAuth clients or `organization` credentials.
           example: secret_…
       required:
         - type
@@ -23125,9 +23124,11 @@ components:
           enum: &ref_15
             - request_body
             - basic_auth_header
+            - none
           description: >-
             How client credentials are sent when exchanging authorization codes
-            and refreshing tokens.
+            and refreshing tokens. Use `none` for public OAuth clients with PKCE
+            and no client secret.
           example: request_body
       required:
         - name
@@ -43854,16 +43855,17 @@ components:
           type: string
           minLength: 1
           description: >-
-            The OAuth client ID of the organization's own application. Must be
-            provided together with `client_secret`, and only for providers whose
-            credentials are supplied by the organization.
+            The OAuth client ID of the organization's own application. Providing
+            it replaces the stored credentials. Omit both fields to preserve
+            them. Only accepted for providers whose credentials are supplied by
+            the organization.
           example: client_01EHZNVPK3SFK441A1RGBFSHRT
         client_secret:
           type: string
           minLength: 1
           description: >-
-            The OAuth client secret of the organization's own application. Must
-            be provided together with `client_id`.
+            The OAuth client secret of the organization's own application.
+            Requires `client_id`. Omit it for eligible public OAuth clients.
           example: ••••••••
         config:
           type: object
@@ -44151,6 +44153,7 @@ components:
                   enum:
                     - request_body
                     - basic_auth_header
+                    - none
                   description: >-
                     How client credentials are sent when exchanging
                     authorization codes and refreshing tokens.
