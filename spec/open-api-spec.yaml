@@ -13458,6 +13458,570 @@ paths:
       summary: Revoke a Portal Link
       tags:
         - admin-portal
+  /protected_resources:
+    post:
+      description: >-
+        Creates a Protected Resource in the environment. Its slug is derived
+        from the name.
+      operationId: ProtectedResourcesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  description: >-
+                    The name of the Protected Resource. Its slug is derived from
+                    the name, so it must contain at least one letter or digit,
+                    and no other Protected Resource in the environment may have
+                    the same slug.
+                  example: Acme MCP Server
+                kind:
+                  type: string
+                  enum:
+                    - mcp
+                    - api
+                  description: >-
+                    The kind of resource being protected: an MCP server or an
+                    API.
+                  example: mcp
+              required:
+                - name
+                - kind
+              additionalProperties: false
+      responses:
+        '201':
+          description: Protected Resource created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProtectedResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '422':
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  A Protected Resource with the slug 'acme-mcp-server' already
+                  exists.
+      summary: Create a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    get:
+      description: Lists the Protected Resources in the environment.
+      operationId: ProtectedResourcesController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `before="obj_123"` to fetch a new batch
+            of objects before `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ123456789ABCDEFGHIJ
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `after="obj_123"` to fetch a new batch
+            of objects after `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ987654321KJIHGFEDCBA
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: >-
+            Order the results by the creation time. Supported values are `"asc"`
+            (ascending), `"desc"` (descending), and `"normal"` (descending with
+            reversed cursor semantics where `before` fetches older records and
+            `after` fetches newer records). Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+      responses:
+        '200':
+          description: Protected Resources listed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProtectedResourceList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+      summary: List Protected Resources
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+  /protected_resources/{id}:
+    get:
+      description: Gets a Protected Resource by its ID.
+      operationId: ProtectedResourcesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+      responses:
+        '200':
+          description: Protected Resource retrieved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProtectedResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource not found:
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+      summary: Get a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    patch:
+      description: Renames a Protected Resource. The slug and kind do not change.
+      operationId: ProtectedResourcesController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  description: >-
+                    The new name of the Protected Resource. Renaming does not
+                    change its slug.
+                  example: Acme MCP Server
+              required:
+                - name
+              description: The new name of the Protected Resource.
+              additionalProperties: false
+      responses:
+        '200':
+          description: Protected Resource updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProtectedResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource not found:
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+        '422':
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: The name '!!!' must contain at least one letter or digit.
+      summary: Update a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    delete:
+      description: >-
+        Deletes a Protected Resource. A Protected Resource that resource
+        indicators or templates are still bound to cannot be deleted.
+      operationId: ProtectedResourcesController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+      responses:
+        '204':
+          description: Protected Resource deleted successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource not found:
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+        '409':
+          description: Protected Resource is in use.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A' cannot be
+                  deleted while resource indicators or templates are bound to
+                  it.
+      summary: Delete a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+  /protected_resources/{id}/indicators:
+    get:
+      description: >-
+        Lists the MCP resource indicators and templates attached to a Protected
+        Resource. A template is listed as its wildcard registration, as
+        `/user_management/authkit_oauth_resources` lists it.
+      operationId: ProtectedResourcesController_listResourceIndicators
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `before="obj_123"` to fetch a new batch
+            of objects before `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ123456789ABCDEFGHIJ
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `after="obj_123"` to fetch a new batch
+            of objects after `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ987654321KJIHGFEDCBA
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: >-
+            Order the results by the creation time. Supported values are `"asc"`
+            (ascending), `"desc"` (descending), and `"normal"` (descending with
+            reversed cursor semantics where `before` fetches older records and
+            `after` fetches newer records). Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+      responses:
+        '200':
+          description: Resource indicators listed successfully.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      object:
+                        type: string
+                        description: Indicates this is a list response.
+                        const: list
+                      list_metadata:
+                        type: object
+                        properties:
+                          before:
+                            type:
+                              - string
+                              - 'null'
+                            description: >-
+                              An object ID that defines your place in the list.
+                              When the ID is not present, you are at the start
+                              of the list.
+                            example: authkit_oauth_resource_01HXYZ123456789ABCDEFGHIJ
+                          after:
+                            type:
+                              - string
+                              - 'null'
+                            description: >-
+                              An object ID that defines your place in the list.
+                              When the ID is not present, you are at the end of
+                              the list.
+                            example: authkit_oauth_resource_01HXYZ987654321KJIHGFEDCBA
+                        required:
+                          - before
+                          - after
+                        description: >-
+                          Pagination cursors for navigating between pages of
+                          results.
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        description: The list of records for the current page.
+                        items:
+                          $ref: '#/components/schemas/AuthkitOauthResource'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource not found:
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+      summary: List resource indicators of a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+  /protected_resources/{id}/indicators/{indicator_id}:
+    put:
+      description: >-
+        Attaches an MCP resource indicator or template to a Protected Resource.
+        A template takes the indicators created from it along. Attaching one
+        that is already attached to this Protected Resource changes nothing.
+      operationId: ProtectedResourcesController_attachResourceIndicator
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: indicator_id
+          required: true
+          in: path
+          description: >-
+            The ID of the MCP resource indicator or template, as listed by
+            `/user_management/authkit_oauth_resources`.
+          schema:
+            type: string
+            example: authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: Resource indicator attached successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource or resource indicator not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Resource indicator not found:
+                  'authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT'.
+        '409':
+          description: The resource indicator is attached to another Protected Resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Resource indicator
+                  'authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT' is already
+                  attached to Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'. Detach it
+                  first.
+        '422':
+          description: The resource indicator was created from a template.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Resource indicator
+                  'authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT' was
+                  created from a template. Attach or detach its template
+                  instead.
+      summary: Attach a resource indicator to a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    delete:
+      description: >-
+        Detaches an MCP resource indicator or template from a Protected
+        Resource. A template takes the indicators created from it along.
+      operationId: ProtectedResourcesController_detachResourceIndicator
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: indicator_id
+          required: true
+          in: path
+          description: >-
+            The ID of the MCP resource indicator or template, as listed by
+            `/user_management/authkit_oauth_resources`.
+          schema:
+            type: string
+            example: authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: Resource indicator detached successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource or resource indicator not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Resource indicator
+                  'authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT' is not
+                  attached to Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+        '422':
+          description: The resource indicator was created from a template.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Resource indicator
+                  'authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT' was
+                  created from a template. Attach or detach its template
+                  instead.
+      summary: Detach a resource indicator from a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
   /radar/attempts:
     post:
       description: Assess a request for risk using the Radar engine and receive a verdict.
@@ -20780,6 +21344,8 @@ tags:
     description: Manage organization-scoped provider configurations.
   - name: platform.teams
     description: Manage teams for platforms.
+  - name: protected-resources
+    description: Manage the resources that agents and clients are granted access to.
   - name: radar
     description: Radar fraud detection.
   - name: sso
@@ -45622,6 +46188,81 @@ components:
           example: https://setup.workos.com/init?apiToken=01EHZNVPK3SFK441A1RGBFSHRT
       required:
         - link
+    ProtectedResourceList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProtectedResource'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: protected_resource_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: protected_resource_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
+    AuthkitOauthResource:
+      type: object
+      properties:
+        object:
+          type: string
+          description: The object type.
+          const: authkit_oauth_resource
+        id:
+          type: string
+          description: The ID of the MCP resource indicator.
+          example: authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT
+        uri:
+          type: string
+          description: The resource URI.
+          example: https://api.example.com
+        default:
+          type: boolean
+          description: >-
+            Whether this is the default MCP resource indicator for the
+            environment.
+          example: false
+        created_at:
+          type: string
+          description: The timestamp when the MCP resource indicator was created.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          type: string
+          description: The timestamp when the MCP resource indicator was last updated.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - id
+        - uri
+        - default
+        - created_at
+        - updated_at
     RadarChallenge:
       type: object
       properties:
@@ -46493,42 +47134,6 @@ components:
           example: Entry already present in list
       required:
         - message
-    AuthkitOauthResource:
-      type: object
-      properties:
-        object:
-          type: string
-          description: The object type.
-          const: authkit_oauth_resource
-        id:
-          type: string
-          description: The ID of the MCP resource indicator.
-          example: authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT
-        uri:
-          type: string
-          description: The resource URI.
-          example: https://api.example.com
-        default:
-          type: boolean
-          description: >-
-            Whether this is the default MCP resource indicator for the
-            environment.
-          example: false
-        created_at:
-          type: string
-          description: The timestamp when the MCP resource indicator was created.
-          example: '2026-01-15T12:00:00.000Z'
-        updated_at:
-          type: string
-          description: The timestamp when the MCP resource indicator was last updated.
-          example: '2026-01-15T12:00:00.000Z'
-      required:
-        - object
-        - id
-        - uri
-        - default
-        - created_at
-        - updated_at
     RedirectUri:
       type: object
       properties:
