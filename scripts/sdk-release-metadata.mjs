@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { load as loadYaml } from 'js-yaml';
 
 const SCOPE_LABELS = {
   admin_portal: 'admin portal',
@@ -117,6 +118,11 @@ Inputs:
                          (ListEventsParams from Events.list_events), not from
                          the raw operationId-derived names in --new-ir, so
                          without it a break on such a type falls back to "sdk".
+  --spec <file>          Optional current OpenAPI spec. Each tag's
+                         externalDocs.url gives the docs_url for a scope that
+                         has no SCOPE_DOC_URLS entry, so a new API tag passes
+                         --strict-scopes without a hand edit here. Defaults to
+                         the new spec when --spec-commit is used.
   --compat-report <file> Optional SDK compat report JSON. When omitted and
                          --sdk-repo is given, one is derived from the checkout
                          (baseline ref vs current tree) without regenerating.
@@ -572,8 +578,26 @@ function labelForScope(scope) {
   return SCOPE_LABELS[scope] ?? scope.replaceAll('_', ' ');
 }
 
-function docsUrlForScope(scope) {
-  return SCOPE_DOC_URLS[scope];
+// The curated SCOPE_DOC_URLS entry wins. Otherwise use the docs link that the
+// spec gives the scope's tag (`tags[].externalDocs.url`, see scopeDocUrls in
+// buildIndexes).
+function docsUrlForScope(scope, indexes) {
+  return SCOPE_DOC_URLS[scope] ?? indexes?.scopeDocUrls?.get(scope);
+}
+
+// Tag name → `externalDocs.url` from an OpenAPI document's top-level `tags`.
+export function tagDocUrlsFromSpec(spec) {
+  const urls = {};
+  for (const tag of spec?.tags ?? []) {
+    const url = tag?.externalDocs?.url;
+    if (tag?.name && typeof url === 'string' && url) urls[tag.name] = url;
+  }
+  return urls;
+}
+
+function readTagDocUrls(path) {
+  if (!path || !existsSync(path)) return {};
+  return tagDocUrlsFromSpec(loadYaml(readFileSync(path, 'utf8')));
 }
 
 function code(value) {
@@ -600,7 +624,7 @@ function routeIdentity(method, path) {
 // by HTTP method + path so it joins the IR without depending on either side's
 // naming. Optional; without it only the raw operationId-derived names are
 // available for synthesized param types.
-export function buildIndexes(specs, { resolvedOperations = [] } = {}) {
+export function buildIndexes(specs, { resolvedOperations = [], tagDocUrls = {} } = {}) {
   const modelByName = new Map();
   const enumByName = new Map();
   const enumWireValues = new Map();
@@ -667,6 +691,34 @@ export function buildIndexes(specs, { resolvedOperations = [] } = {}) {
       name: op.derivedName,
       service: op.mountOn || op.service,
     });
+  }
+
+  // Scope → docs URL from the spec's tag links (`tagDocUrls`), for scopes that
+  // SCOPE_DOC_URLS does not list. An operation's tags give the URL to both the
+  // scope of its raw IR service and the scope of its post-mount service. When
+  // several tags land in one scope, the least nested tag wins
+  // (`agents` over `agents.blueprints`), then the first one seen.
+  const scopeDocUrls = new Map();
+  const scopeDocDepth = new Map();
+  const addScopeDocUrl = (scope, tag) => {
+    const url = tagDocUrls[tag];
+    if (!scope || !url) return;
+    const depth = tag.split('.').length;
+    if (scopeDocUrls.has(scope) && scopeDocDepth.get(scope) <= depth) return;
+    scopeDocUrls.set(scope, url);
+    scopeDocDepth.set(scope, depth);
+  };
+  for (const spec of [...specs].reverse().filter(Boolean)) {
+    for (const service of spec.services ?? []) {
+      for (const operation of service.operations ?? []) {
+        const resolved = resolvedByRoute.get(routeKey(operation.httpMethod, operation.path));
+        const scopes = new Set([publicScopeFromService(service.name)]);
+        if (resolved?.service) scopes.add(publicScopeFromService(resolved.service));
+        for (const tag of operation.tags ?? []) {
+          for (const scope of scopes) addScopeDocUrl(scope, tag);
+        }
+      }
+    }
   }
 
   const collectTypeRefs = (type, out) => {
@@ -771,6 +823,7 @@ export function buildIndexes(specs, { resolvedOperations = [] } = {}) {
     requestTypeByKey,
     serviceNames,
     typeNames,
+    scopeDocUrls,
   };
 }
 
@@ -1421,7 +1474,7 @@ function resolveCompatScope(root, indexes) {
   if (serviceScope.scope !== toSnakeCase(root)) {
     return { scope: serviceScope.scope, source: serviceScope.source, candidates: [serviceScope.scope] };
   }
-  if (indexes?.serviceNames?.has(root) && docsUrlForScope(serviceScope.scope)) {
+  if (indexes?.serviceNames?.has(root) && docsUrlForScope(serviceScope.scope, indexes)) {
     return { scope: serviceScope.scope, source: 'service_name', candidates: [serviceScope.scope] };
   }
   const nameScope = scopeFromName(root);
@@ -1672,11 +1725,11 @@ function assignFilePaths(entries, changedFiles) {
   }
 }
 
-export function entriesFromGroups(groups, changedFiles) {
+export function entriesFromGroups(groups, changedFiles, indexes) {
   const entries = groups.map((group) => ({
     prefix: group.prefix,
     scope: group.scope,
-    docs_url: docsUrlForScope(group.scope),
+    docs_url: docsUrlForScope(group.scope, indexes),
     severity: group.severity,
     summary: summaryForGroup(group),
     description: descriptionForGroup(group),
@@ -1838,7 +1891,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const resolvedOperations = readJson(args['resolved-ops'], []);
     const changedFiles = changedFilesFromArgs(args);
 
-    const indexes = buildIndexes([oldIr, newIr], { resolvedOperations });
+    const tagDocUrls = readTagDocUrls(args.spec ?? args._specPath);
+    const indexes = buildIndexes([oldIr, newIr], { resolvedOperations, tagDocUrls });
     const specFacts = factsFromDiff(diffReport, indexes);
     const compatFacts = factsFromCompat(compatReport, specFacts, indexes);
     const manifestFacts = factsFromSdkManifest(
@@ -1853,7 +1907,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const allowedScopes = scopesForServices(args.services);
     const allFacts = [...specFacts, ...manifestFacts, ...compatFacts];
     const scopedFacts = allowedScopes ? allFacts.filter((fact) => allowedScopes.has(fact.scope)) : allFacts;
-    const entries = entriesFromGroups(groupFacts(scopedFacts), changedFiles);
+    const entries = entriesFromGroups(groupFacts(scopedFacts), changedFiles, indexes);
     reportScopeValidation(entries, args);
 
     const output =
