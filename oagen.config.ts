@@ -33,6 +33,9 @@ const config: OagenConfig = {
   operationHints,
   mountRules,
   modelHints,
+  // `--public-client` runs drop this request field everywhere: a public client
+  // has no secret to send. See src/policy/public-client.ts for the allowlist.
+  publicClientOmitFields: ['client_secret'],
   emitterOptions: {
     node: {
       // Existing workos-node services remain hand-maintained unless their

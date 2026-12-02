@@ -22,3 +22,9 @@ export { operationHints } from './operation-hints.js';
 export { mountRules } from './mount-rules.js';
 export { modelHints } from './model-hints.js';
 export { nestjsOperationIdTransform, schemaNameTransform, transformSpec } from './transforms.js';
+export {
+  PUBLIC_CLIENT_EXTENSION,
+  markPublicClient,
+  publicClientGrantTypes,
+  publicClientOperations,
+} from './public-client.js';

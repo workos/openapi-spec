@@ -54,6 +54,20 @@ npm run sdk:verify -- --lang python
 npm run sdk:extract -- --lang python
 ```
 
+### Public-client generation
+
+A mobile app holds no API key, so it may call only the operations the API accepts without one. `src/policy/public-client.ts` lists them: eight operations plus the `authorization_code`, `refresh_token` and device code grants of `POST /user_management/authenticate`. The pre-IR overlay (`transformSpec`) writes `x-public-client: true` onto each of them, and `oagen.config.ts` names `client_secret` as the request field a public client never sends.
+
+Generate that surface with:
+
+```bash
+npm run sdk:generate -- --lang android --output ../workos-android --public-client
+```
+
+Review it first with `npx oagen resolve --spec spec/open-api-spec.yaml --public-client`. The run keeps the marked operations, drops every other operation and service, prunes the models to the ones those operations reach, and removes `client_secret` from the kept request bodies and from the hints. A full run is unchanged.
+
+The marks live in the overlay only until the API exports them. The overlay adds the key where it is absent and fails the build when the spec no longer declares an allowlisted operation or grant.
+
 ### Compat workflow
 
 Check for breaking changes between a live SDK and freshly generated output.

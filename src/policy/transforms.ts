@@ -1,5 +1,6 @@
 import { toCamelCase } from './naming.js';
 import type { OpenApiDocument } from './types.js';
+import { markPublicClient } from './public-client.js';
 
 /**
  * NestJS-style operationId transform. Strips "Controller" and extracts the
@@ -375,6 +376,11 @@ export function transformSpec(spec: OpenApiDocument): OpenApiDocument {
       }
     }
   }
+
+  // -- Public-client surface ---------------------------------------------------
+  // Mark the operations and authenticate grants a client without an API key
+  // may call, for `oagen generate --public-client`. See public-client.ts.
+  markPublicClient(spec);
 
   return spec;
 }

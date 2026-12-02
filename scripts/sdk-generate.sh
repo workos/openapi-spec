@@ -14,6 +14,8 @@ TMP_SDK=""
 TMP_HEAD_SURFACE=""
 TMP_HEAD_SDK=""
 
+PUBLIC_CLIENT=""
+
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --lang)      LANG="$2";      shift 2 ;;
@@ -22,9 +24,17 @@ while [[ $# -gt 0 ]]; do
     --services)  SERVICES="$2";  shift 2 ;;
     --baseline-ref) BASELINE_REF="$2"; shift 2 ;;
     --baseline-mode) BASELINE_MODE="$2"; shift 2 ;;
+    --public-client) PUBLIC_CLIENT="1"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
+
+# Public-client generation: forward --public-client to `oagen generate`, which
+# keeps only the operations the policy marks `x-public-client: true` and drops
+# the request fields in `publicClientOmitFields`. The mobile SDKs use it.
+if [[ -n "$PUBLIC_CLIENT" ]]; then
+  EXTRA_ARGS+=(--public-client)
+fi
 
 # Scoped generation: forward --services to `oagen generate`. Absent (or empty)
 # means full generation — no flag is appended, preserving the default behavior
@@ -51,7 +61,7 @@ if [[ -n "$SERVICES" ]]; then
 fi
 
 if [[ -z "$LANG" ]]; then
-  echo "Usage: sdk-generate.sh --lang <language> --output <path> [--namespace <ns>] [--services <list>] [--baseline-ref <git-ref>] [--baseline-mode overlay|restore]" >&2
+  echo "Usage: sdk-generate.sh --lang <language> --output <path> [--namespace <ns>] [--services <list>] [--public-client] [--baseline-ref <git-ref>] [--baseline-mode overlay|restore]" >&2
   exit 1
 fi
 
