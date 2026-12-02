@@ -15,13 +15,18 @@ import type { OpenApiDocument } from './types.js';
 
 export const PUBLIC_CLIENT_EXTENSION = 'x-public-client';
 
-/** Operations a public client may call, keyed "METHOD /path". */
+/**
+ * Operations a public client may call, keyed "METHOD /path".
+ *
+ * Not `POST /sso/token`: its guard looks up an active API key by
+ * `client_secret` before the handler runs, PKCE verifier or not, so a
+ * client without a key cannot complete it.
+ */
 export const publicClientOperations: readonly string[] = [
   'GET /sso/authorize',
   'GET /sso/jwks/{clientId}',
   'GET /sso/logout',
   'GET /sso/profile',
-  'POST /sso/token',
   'GET /user_management/authorize',
   'POST /user_management/authorize/device',
   'GET /user_management/sessions/logout',

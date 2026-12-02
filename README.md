@@ -56,7 +56,7 @@ npm run sdk:extract -- --lang python
 
 ### Public-client generation
 
-A mobile app holds no API key, so it may call only the operations the API accepts without one. `src/policy/public-client.ts` lists them: eight operations plus the `authorization_code`, `refresh_token` and device code grants of `POST /user_management/authenticate`. The pre-IR overlay (`transformSpec`) writes `x-public-client: true` onto each of them, and `oagen.config.ts` names `client_secret` as the request field a public client never sends.
+A mobile app holds no API key, so it may call only the operations the API accepts without one. `src/policy/public-client.ts` lists them: seven operations plus the `authorization_code`, `refresh_token` and device code grants of `POST /user_management/authenticate`. The pre-IR overlay (`transformSpec`) writes `x-public-client: true` onto each of them, and `oagen.config.ts` names `client_secret` as the request field a public client never sends.
 
 Generate that surface with:
 
