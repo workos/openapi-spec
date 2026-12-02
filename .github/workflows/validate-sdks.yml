@@ -340,6 +340,7 @@ jobs:
             --new-ir /tmp/current-ir.json \
             --resolved-ops /tmp/resolved-ops.json \
             --compat-report /tmp/merged-compat.json \
+            --spec spec/open-api-spec.yaml \
             --strict-scopes \
             --output /dev/null 2>&1) && rc=0 || rc=$?
 
@@ -350,7 +351,7 @@ jobs:
               echo "### ❌ Changelog scope validation failed"
               echo ""
               echo "A changelog entry resolved to an unmapped or undocumented scope."
-              echo "Map it in \`scripts/sdk-release-metadata.mjs\` (\`SERVICE_SCOPE_OVERRIDES\` / \`scopeFromName\`) and add \`SCOPE_DOC_URLS\` + \`SCOPE_LABELS\`."
+              echo "Map it in \`scripts/sdk-release-metadata.mjs\` (\`SERVICE_SCOPE_OVERRIDES\` / \`scopeFromName\`) and add \`SCOPE_DOC_URLS\` + \`SCOPE_LABELS\`. For a missing docs_url on a new API tag, the better fix is upstream: give the tag a \`docsPath\` in workos/workos \`TAG_DEFINITIONS\`, so the spec carries \`tags[].externalDocs.url\`."
               echo ""
               echo '```'
               echo "$out"

@@ -399,6 +399,7 @@ jobs:
             --changed-files /tmp/sdk-changed-files.txt \
             --sdk-manifest-before /tmp/sdk-manifest-before.json \
             --sdk-manifest-after .oagen-manifest.json \
+            --spec "$GITHUB_WORKSPACE/openapi-spec/spec/open-api-spec.yaml" \
             --strict-scopes \
             ${SERVICES:+--services "$SERVICES"} \
             --output /tmp/classify-entries.json

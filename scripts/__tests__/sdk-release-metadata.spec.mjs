@@ -16,6 +16,7 @@ import {
   publicScopeFromService,
   renderChangelogMarkdown,
   scopesForServices,
+  tagDocUrlsFromSpec,
 } from '../sdk-release-metadata.mjs';
 
 // factsFromDiff only reaches indexes.symbolScopes (scope resolution) for the
@@ -1206,6 +1207,110 @@ test('CLI reads the SDK manifests and scopes the new operations to the staged se
     assert.deepEqual(
       run([...base, ...manifests]).map((entry) => entry.scope),
       ['organizations', 'pipes'],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A new API tag has no SCOPE_DOC_URLS entry, so --strict-scopes used to fail
+// until a person added one by hand (Protected Resources, PR #308). The spec's
+// `tags[].externalDocs.url` now supplies the link.
+const TAG_DOCS_IR = {
+  services: [
+    {
+      name: 'Gizmos',
+      operations: [
+        { name: 'list', httpMethod: 'get', path: '/gizmos', tags: ['gizmos'] },
+        { name: 'listParts', httpMethod: 'get', path: '/gizmos/{id}/parts', tags: ['gizmos.parts'] },
+      ],
+    },
+    {
+      name: 'Connections',
+      operations: [{ name: 'list', httpMethod: 'get', path: '/connections', tags: ['connections'] }],
+    },
+  ],
+  models: [],
+  enums: [],
+};
+
+const TAG_DOC_URLS = {
+  'gizmos': 'https://workos.com/docs/reference/gizmo',
+  'gizmos.parts': 'https://workos.com/docs/reference/gizmo/part',
+  'connections': 'https://workos.com/docs/reference/connection',
+};
+
+test('tagDocUrlsFromSpec reads externalDocs.url from each tag', () => {
+  assert.deepEqual(
+    tagDocUrlsFromSpec({
+      tags: [
+        { name: 'gizmos', externalDocs: { url: 'https://workos.com/docs/reference/gizmo' } },
+        { name: 'no-docs', description: 'No link.' },
+      ],
+    }),
+    { gizmos: 'https://workos.com/docs/reference/gizmo' },
+  );
+  assert.deepEqual(tagDocUrlsFromSpec(null), {});
+});
+
+test('a scope with no SCOPE_DOC_URLS entry takes the docs link of its least nested tag', () => {
+  const indexes = buildIndexes([null, TAG_DOCS_IR], { tagDocUrls: TAG_DOC_URLS });
+  assert.equal(indexes.scopeDocUrls.get('gizmos'), 'https://workos.com/docs/reference/gizmo');
+
+  const entries = entriesFromGroups(
+    groupFacts(factsFromDiff({ changes: [{ kind: 'service-added', name: 'Gizmos', classification: 'additive' }] }, indexes)),
+    [],
+    indexes,
+  );
+  assert.deepEqual(
+    entries.map(({ scope, docs_url }) => ({ scope, docs_url })),
+    [{ scope: 'gizmos', docs_url: 'https://workos.com/docs/reference/gizmo' }],
+  );
+});
+
+test('a curated SCOPE_DOC_URLS entry wins over the spec tag link', () => {
+  const indexes = buildIndexes([null, TAG_DOCS_IR], { tagDocUrls: TAG_DOC_URLS });
+  const entries = entriesFromGroups(
+    groupFacts(factsFromDiff({ changes: [{ kind: 'service-added', name: 'Connections', classification: 'additive' }] }, indexes)),
+    [],
+    indexes,
+  );
+  assert.deepEqual(
+    entries.map(({ scope, docs_url }) => ({ scope, docs_url })),
+    [{ scope: 'sso', docs_url: 'https://workos.com/docs/reference/sso' }],
+  );
+});
+
+test('CLI --spec gives a new tag its docs link and passes --strict-scopes', () => {
+  const script = fileURLToPath(new URL('../sdk-release-metadata.mjs', import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'srm-'));
+  try {
+    const file = (name, value) => {
+      const path = join(dir, name);
+      writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value));
+      return path;
+    };
+    const args = [
+      script,
+      '--diff-report', file('diff.json', { changes: [{ kind: 'service-added', name: 'Gizmos', classification: 'additive' }] }),
+      '--old-ir', file('old-ir.json', { services: [], models: [], enums: [] }),
+      '--new-ir', file('new-ir.json', TAG_DOCS_IR),
+      '--strict-scopes',
+    ];
+
+    const withoutSpec = spawnSync('node', args, { encoding: 'utf8' });
+    assert.notEqual(withoutSpec.status, 0);
+    assert.match(withoutSpec.stderr, /has no docs_url for scope "gizmos"/);
+
+    const spec = file(
+      'spec.yaml',
+      ['openapi: 3.1.1', 'tags:', '  - name: gizmos', '    externalDocs:', '      url: https://workos.com/docs/reference/gizmo', ''].join('\n'),
+    );
+    const withSpec = spawnSync('node', [...args, '--spec', spec], { encoding: 'utf8' });
+    assert.equal(withSpec.status, 0, withSpec.stderr);
+    assert.deepEqual(
+      JSON.parse(withSpec.stdout).map(({ scope, docs_url }) => ({ scope, docs_url })),
+      [{ scope: 'gizmos', docs_url: 'https://workos.com/docs/reference/gizmo' }],
     );
   } finally {
     rmSync(dir, { recursive: true, force: true });
