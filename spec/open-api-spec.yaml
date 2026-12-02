@@ -34079,6 +34079,407 @@ components:
                   example: event_01EHZNVPK3SFK441A1RGBFSHRT
                 event:
                   type: string
+                  const: application.grant.created
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the application grant object.
+                      const: application_grant
+                    id:
+                      type: string
+                      description: Unique identifier of the application grant.
+                      example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_id:
+                      type: string
+                      description: The application the grant was issued to.
+                      example: app_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_actor:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Unique identifier of the application actor.
+                          example: app_actor_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        kind:
+                          type: string
+                          enum:
+                            - application
+                            - user
+                            - organization_membership
+                            - agent
+                          description: >-
+                            The kind of principal the application actor
+                            represents.
+                          example: user
+                        user_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The user the actor represents; `null` for
+                            application and agent actors.
+                          example: user_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        organization_membership_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The organization membership the actor represents;
+                            `null` unless `kind` is `organization_membership`.
+                          example: null
+                        agent_instance_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The agent instance the actor represents; `null`
+                            unless `kind` is `agent`.
+                          example: null
+                      required:
+                        - id
+                        - kind
+                        - user_id
+                        - organization_membership_id
+                        - agent_instance_id
+                      description: The application actor that holds the grant.
+                    kind:
+                      type: string
+                      enum:
+                        - connect
+                        - connect_ema
+                        - connect_m2m
+                        - connect_exchange
+                      description: How the grant was obtained.
+                      example: connect
+                    organization_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The application actor's organization: the membership's
+                        organization for `organization_membership` actors, the
+                        application's organization for `application` actors, and
+                        `null` for `user` and `agent` actors.
+                      example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_consent_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The consent the grant was issued under; `null` for kinds
+                        without a consent.
+                      example: app_consent_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_authorization:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: >-
+                            Unique identifier of the authorization the
+                            application presented to obtain the grant.
+                          example: app_authz_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        kind:
+                          type: string
+                          enum:
+                            - authorization_code
+                            - device_code
+                            - legacy_refresh_token
+                            - idp_connection
+                            - issuer_trust
+                            - client_credential
+                            - token_exchange
+                            - session
+                            - workos_api_key
+                          description: The kind of authorization the application presented.
+                          example: authorization_code
+                        authkit_authorization_code_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The authorization code exchanged; `null` unless
+                            `kind` is `authorization_code`.
+                          example: 01EHWNCE74X7JSDV0X3SZ3KJNY
+                        device_authorization_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The device authorization completed; `null` unless
+                            `kind` is `device_code`.
+                          example: null
+                        session_refresh_token_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The refresh token presented; `null` unless `kind` is
+                            `legacy_refresh_token`.
+                          example: null
+                        connection_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The connection the user signed in through; `null`
+                            unless `kind` is `idp_connection`.
+                          example: null
+                        issuer_trust_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The trusted issuer whose assertion was presented;
+                            `null` unless `kind` is `issuer_trust`.
+                          example: null
+                        application_credential_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The client credential presented; `null` unless
+                            `kind` is `client_credential`.
+                          example: null
+                        parent_application_grant_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The grant whose token was exchanged; `null` unless
+                            `kind` is `token_exchange`.
+                          example: null
+                        session_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The user session presented; `null` unless `kind` is
+                            `session`.
+                          example: null
+                        workos_api_key_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The WorkOS API key presented; `null` unless `kind`
+                            is `workos_api_key`.
+                          example: null
+                      required:
+                        - id
+                        - kind
+                        - authkit_authorization_code_id
+                        - device_authorization_id
+                        - session_refresh_token_id
+                        - connection_id
+                        - issuer_trust_id
+                        - application_credential_id
+                        - parent_application_grant_id
+                        - session_id
+                        - workos_api_key_id
+                      description: >-
+                        The authorization the application presented to obtain
+                        the grant. Exactly one source ID, the one `kind` names,
+                        is set.
+                    authkit_oauth_resource:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Unique identifier of the OAuth resource.
+                          example: authkit_oauth_resource_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        kind:
+                          type: string
+                          enum:
+                            - registered
+                            - environment
+                            - unregistered
+                          description: >-
+                            Whether the resource is customer-registered, the
+                            environment itself, or an unregistered audience.
+                          example: registered
+                        uri:
+                          type: string
+                          description: The URI of the resource.
+                          example: https://mcp.example.com
+                      required:
+                        - id
+                        - kind
+                        - uri
+                      description: >-
+                        The OAuth resource that tokens issued under the grant
+                        are for.
+                    scopes:
+                      type: array
+                      items:
+                        type: string
+                      description: >-
+                        The scopes the grant currently holds: OIDC scopes plus
+                        permission slugs.
+                      example:
+                        - openid
+                        - profile
+                    revoked_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        Timestamp when the grant was revoked; `null` if it has
+                        not been revoked.
+                      example: null
+                    created_at:
+                      type: string
+                      description: The timestamp when the grant was created.
+                      example: '2026-01-15T12:00:00.000Z'
+                    updated_at:
+                      type: string
+                      description: The timestamp when the grant was last updated.
+                      example: '2026-01-15T12:00:00.000Z'
+                  required:
+                    - object
+                    - id
+                    - application_id
+                    - application_actor
+                    - kind
+                    - organization_id
+                    - application_consent_id
+                    - application_authorization
+                    - authkit_oauth_resource
+                    - scopes
+                    - revoked_at
+                    - created_at
+                    - updated_at
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: application.grant.revoked
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the application grant object.
+                      const: application_grant
+                    id:
+                      type: string
+                      description: Unique identifier of the application grant.
+                      example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    kind:
+                      type: string
+                      enum:
+                        - connect
+                        - connect_ema
+                        - connect_m2m
+                        - connect_exchange
+                      description: How the grant was obtained.
+                      example: connect
+                    application_id:
+                      type: string
+                      description: The application the grant was issued to.
+                      example: app_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    organization_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The application actor's organization: the membership's
+                        organization for `organization_membership` actors, the
+                        application's organization for `application` actors, and
+                        `null` for `user` and `agent` actors.
+                      example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_consent_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The consent the grant was issued under; `null` for kinds
+                        without a consent.
+                      example: app_consent_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    revoked_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        Timestamp when the grant was revoked; `null` if it has
+                        not been revoked.
+                      example: null
+                    application_actor_id:
+                      type: string
+                      description: The application actor that held the grant.
+                      example: app_actor_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_authorization_id:
+                      type: string
+                      description: >-
+                        The authorization the application presented to obtain
+                        the grant.
+                      example: app_authz_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    authkit_oauth_resource_id:
+                      type: string
+                      description: >-
+                        The OAuth resource that tokens issued under the grant
+                        were for.
+                      example: authkit_oauth_resource_01EHWNCE74X7JSDV0X3SZ3KJNY
+                  required:
+                    - object
+                    - id
+                    - kind
+                    - application_id
+                    - organization_id
+                    - application_consent_id
+                    - revoked_at
+                    - application_actor_id
+                    - application_authorization_id
+                    - authkit_oauth_resource_id
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
                   const: application.token_exchange_failed
                 data:
                   type: object
