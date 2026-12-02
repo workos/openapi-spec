@@ -21639,122 +21639,238 @@ info:
 tags:
   - name: admin-portal
     description: Endpoints for the Admin Portal API.
+    externalDocs:
+      url: https://workos.com/docs/reference/admin-portal
   - name: agents.blueprints
     description: Manage agent blueprints.
+    externalDocs:
+      url: https://workos.com/docs/reference/agents/blueprint
   - name: agents.blueprints.tokens
     description: Mint and validate agent access tokens.
+    externalDocs:
+      url: https://workos.com/docs/reference/agents/blueprint
   - name: agents.instances
     description: Manage agent instances.
+    externalDocs:
+      url: https://workos.com/docs/reference/agents/instance
   - name: agents.registrations
     description: Register agents and validate agent credentials.
+    externalDocs:
+      url: https://workos.com/docs/reference/agents/registration
   - name: agents.sessions
     description: Manage agent instance sessions.
+    externalDocs:
+      url: https://workos.com/docs/reference/agents/session
   - name: api_keys
     description: Manage API keys for environments.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/api-keys
   - name: application.client-secrets
     description: Manage client secrets for Connect Applications.
+    externalDocs:
+      url: https://workos.com/docs/reference/workos-connect
   - name: applications
     description: Manage Connect Applications.
+    externalDocs:
+      url: https://workos.com/docs/reference/workos-connect
   - name: audit-logs
     description: Create and query audit log events.
+    externalDocs:
+      url: https://workos.com/docs/reference/audit-logs
   - name: authorization
     description: Authorization and access control.
+    externalDocs:
+      url: https://workos.com/docs/reference/fga
   - name: client
     description: Widgets API token management.
+    externalDocs:
+      url: https://workos.com/docs/reference/widgets-api
   - name: connections
     description: Manage SSO connections.
+    externalDocs:
+      url: https://workos.com/docs/reference/sso
   - name: directories
     description: Manage directories.
+    externalDocs:
+      url: https://workos.com/docs/reference/directory-sync/directory
   - name: directory-groups
     description: Manage directory groups.
+    externalDocs:
+      url: https://workos.com/docs/reference/directory-sync/directory-group
   - name: directory-users
     description: Manage directory users.
+    externalDocs:
+      url: https://workos.com/docs/reference/directory-sync/directory-user
   - name: events
     description: Query events and event streams.
+    externalDocs:
+      url: https://workos.com/docs/reference/events
   - name: feature-flags
     description: Manage feature flags.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags
   - name: feature-flags.targets
     description: Manage feature flag targets.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags
   - name: groups
     description: Organize and manage user groups within organizations.
+    externalDocs:
+      url: https://workos.com/docs/reference/groups
   - name: multi-factor-auth
     description: Multi-factor authentication factor management.
+    externalDocs:
+      url: https://workos.com/docs/reference/mfa/factor
   - name: multi-factor-auth.challenges
     description: Multi-factor authentication challenge verification.
+    externalDocs:
+      url: https://workos.com/docs/reference/mfa/challenge
   - name: organization-domains
     description: Manage organization domains.
+    externalDocs:
+      url: https://workos.com/docs/reference/domain-verification
   - name: organizations
     description: Manage organizations.
+    externalDocs:
+      url: https://workos.com/docs/reference/organization
   - name: organizations.api_keys
     description: Manage organization-scoped API keys.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/api-keys
   - name: organizations.authorized-applications
     description: Manage authorized applications for organizations.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/organization
   - name: organizations.data-providers
     description: Manage organization-owned data providers and connected accounts.
+    externalDocs:
+      url: https://workos.com/docs/reference/pipes/connected-account
   - name: organizations.feature-flags
     description: Manage organization-scoped feature flags.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags/targeting
   - name: organizations.issuer-trusts
     description: Manage the issuers an organization trusts.
+    externalDocs:
+      url: https://workos.com/docs/reference/organization/issuer-trust
   - name: organizations.it-contacts
     description: Manage IT contacts for organizations.
+    externalDocs:
+      url: https://workos.com/docs/reference/organization/it-contact
   - name: permissions
     description: Manage permissions.
+    externalDocs:
+      url: https://workos.com/docs/reference/roles
   - name: pipes
     description: Data integration endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/pipes
   - name: pipes.provider
     description: Manage organization-scoped provider configurations.
+    externalDocs:
+      url: https://workos.com/docs/reference/pipes/provider
   - name: platform.teams
     description: Manage teams for platforms.
+    externalDocs:
+      url: https://workos.com/docs/reference/platform/team
   - name: protected-resources
     description: Manage the resources that agents and clients are granted access to.
+    externalDocs:
+      url: https://workos.com/docs/reference/protected-resource
   - name: radar
     description: Radar fraud detection.
+    externalDocs:
+      url: https://workos.com/docs/reference/radar
   - name: sso
     description: Single Sign-On endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/sso
   - name: user-management.authentication
     description: User authentication endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit
   - name: user-management.authkit-oauth-resources
     description: Manage MCP resource indicators (RFC 8707).
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/oauth-resource
   - name: user-management.cors-origins
     description: Manage CORS origins for user management.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit
   - name: user-management.data-providers
     description: Manage data providers.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit
   - name: user-management.invitations
     description: Manage user invitations.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/invitation
   - name: user-management.jwt-template
     description: Manage JWT templates.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/jwt-template
   - name: user-management.logout-uris
     description: Manage logout URIs.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/logout-uri
   - name: user-management.magic-auth
     description: Magic auth endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/magic-auth
   - name: user-management.multi-factor-authentication
     description: Multi-factor authentication endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/mfa
   - name: user-management.organization-membership
     description: Manage user organization memberships.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit
   - name: user-management.organization-membership.groups
     description: Manage groups for a user organization membership.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/organization-membership
   - name: user-management.redirect-uris
     description: Manage redirect URIs.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/redirect-uri
   - name: user-management.session-tokens
     description: Session token verification keys.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/session-tokens
   - name: user-management.users
     description: Manage users.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/user
   - name: user-management.users.authorized-applications
     description: Manage authorized applications for users.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/user
   - name: user-management.users.feature-flags
     description: Manage user-scoped feature flags.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags/targeting
   - name: user-management.waitlists
     description: Manage waitlists and waitlist entries.
+    externalDocs:
+      url: https://workos.com/docs/reference/authkit/waitlist
   - name: vault
     description: Vault data encryption endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/vault
   - name: webhooks
     description: Manage webhooks.
+    externalDocs:
+      url: https://workos.com/docs/reference/webhooks
   - name: widgets
     description: Widget endpoints.
+    externalDocs:
+      url: https://workos.com/docs/reference/widgets
   - name: workos-connect
     description: >-
       A unified interface that simplifies authentication and authorization
       across customers, partners, and external SaaS tools.
+    externalDocs:
+      url: https://workos.com/docs/reference/workos-connect
 servers:
   - url: https://api.workos.com
     description: Production
