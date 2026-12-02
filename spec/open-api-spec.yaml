@@ -13462,7 +13462,8 @@ paths:
     post:
       description: >-
         Creates a Protected Resource in the environment. Its slug is derived
-        from the name.
+        from the name. Permissions listed in `permissions` are linked to it; if
+        any cannot be, the Protected Resource is not created.
       operationId: ProtectedResourcesController_create
       parameters: []
       requestBody:
@@ -13491,6 +13492,36 @@ paths:
                     The kind of resource being protected: an MCP server or an
                     API.
                   example: mcp
+                permissions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      slug:
+                        type: string
+                        minLength: 1
+                        description: The slug of a Permission in the environment.
+                        example: documents:read
+                      kind:
+                        type: string
+                        enum:
+                          - static
+                          - rbac
+                        description: >-
+                          How the Permission is granted: `static` grants it to
+                          every caller of the Protected Resource; `rbac` grants
+                          it only to callers whose roles include it.
+                        example: rbac
+                    required:
+                      - slug
+                      - kind
+                    additionalProperties: false
+                  minItems: 0
+                  maxItems: 500
+                  description: >-
+                    Permissions to link, by slug, at most 500. Each slug may be
+                    listed once. A Permission already linked with another kind
+                    has its kind changed.
               required:
                 - name
                 - kind
@@ -13746,8 +13777,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorBody'
+                $ref: '#/components/schemas/ErrorBodyWithCode'
               example:
+                code: protected_resource_in_use
                 message: >-
                   Protected Resource
                   'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A' cannot be
@@ -14019,6 +14051,335 @@ paths:
                   created from a template. Attach or detach its template
                   instead.
       summary: Detach a resource indicator from a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+  /protected_resources/{id}/permissions:
+    get:
+      description: >-
+        Lists the Permissions linked to a Protected Resource, ordered by
+        Permission ID. `before` and `after` take a Permission ID.
+      operationId: ProtectedResourcesController_listPermissions
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `before="obj_123"` to fetch a new batch
+            of objects before `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ123456789ABCDEFGHIJ
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list. For example, if you make a
+            list request and receive 100 objects, ending with `"obj_123"`, your
+            subsequent call can include `after="obj_123"` to fetch a new batch
+            of objects after `"obj_123"`.
+          schema:
+            example: xxx_01HXYZ987654321KJIHGFEDCBA
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: >-
+            Order the results by the creation time. Supported values are `"asc"`
+            (ascending), `"desc"` (descending), and `"normal"` (descending with
+            reversed cursor semantics where `before` fetches older records and
+            `after` fetches newer records). Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+      responses:
+        '200':
+          description: Permissions listed successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProtectedResourcePermissionList'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource not found:
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+      summary: List permissions of a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    post:
+      description: >-
+        Links Permissions to a Protected Resource by slug, or changes the kind
+        of ones already linked. Permissions that are not listed stay linked.
+        Either every Permission is linked or none is.
+      operationId: ProtectedResourcesController_linkPermissions
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                permissions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      slug:
+                        type: string
+                        minLength: 1
+                        description: The slug of a Permission in the environment.
+                        example: documents:read
+                      kind:
+                        type: string
+                        enum:
+                          - static
+                          - rbac
+                        description: >-
+                          How the Permission is granted: `static` grants it to
+                          every caller of the Protected Resource; `rbac` grants
+                          it only to callers whose roles include it.
+                        example: rbac
+                    required:
+                      - slug
+                      - kind
+                    additionalProperties: false
+                  minItems: 1
+                  maxItems: 500
+                  description: >-
+                    Permissions to link, by slug, at most 500. Each slug may be
+                    listed once. A Permission already linked with another kind
+                    has its kind changed.
+              required:
+                - permissions
+              additionalProperties: false
+      responses:
+        '204':
+          description: Permissions linked successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Protected Resource not found:
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+        '409':
+          description: >-
+            Linking the Permissions would exceed the number of Permissions a
+            Protected Resource can have.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+              example:
+                code: resource_limit_exceeded
+                message: >-
+                  Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A' has reached
+                  its limit of 500 protected resource permissions.
+        '422':
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Permissions cannot be linked to a Protected Resource. Not
+                  found: 'documents:write'. System Permissions: 'admin:manage'.
+      summary: Link permissions to a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+  /protected_resources/{id}/permissions/{permission_slug}:
+    put:
+      description: >-
+        Links a Permission to a Protected Resource, or changes its kind if it is
+        already linked. Linking it again with the same kind changes nothing.
+      operationId: ProtectedResourcesController_linkPermission
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: permission_slug
+          required: true
+          in: path
+          description: The slug of a Permission in the environment.
+          schema:
+            type: string
+            example: documents:read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - static
+                    - rbac
+                  description: >-
+                    How the Permission is granted: `static` grants it to every
+                    caller of the Protected Resource; `rbac` grants it only to
+                    callers whose roles include it.
+                  example: rbac
+              required:
+                - kind
+              additionalProperties: false
+      responses:
+        '204':
+          description: Permission linked successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource or Permission not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: 'Permission not found: ''documents:read''.'
+        '409':
+          description: >-
+            Linking the Permissions would exceed the number of Permissions a
+            Protected Resource can have.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+              example:
+                code: resource_limit_exceeded
+                message: >-
+                  Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A' has reached
+                  its limit of 500 protected resource permissions.
+        '422':
+          description: Validation failed.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  System Permission 'documents:read' cannot be linked to a
+                  Protected Resource.
+      summary: Link a permission to a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    delete:
+      description: Unlinks a Permission from a Protected Resource.
+      operationId: ProtectedResourcesController_unlinkPermission
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: permission_slug
+          required: true
+          in: path
+          description: The slug of a Permission in the environment.
+          schema:
+            type: string
+            example: documents:read
+      responses:
+        '204':
+          description: Permission unlinked successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource or Permission not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Permission 'documents:read' is not linked to Protected
+                  Resource 'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+      summary: Unlink a permission from a Protected Resource
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
@@ -26096,6 +26457,7 @@ components:
         - permission_slug_conflict
         - phone_number_required
         - production_feature_requires_billing
+        - protected_resource_in_use
         - radar_challenge
         - radar_email_challenge
         - radar_sign_up_challenge
@@ -33691,6 +34053,407 @@ components:
                     - created_at
                     - updated_at
                     - previous_attributes
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: application.grant.created
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the application grant object.
+                      const: application_grant
+                    id:
+                      type: string
+                      description: Unique identifier of the application grant.
+                      example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_id:
+                      type: string
+                      description: The application the grant was issued to.
+                      example: app_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_actor:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Unique identifier of the application actor.
+                          example: app_actor_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        kind:
+                          type: string
+                          enum:
+                            - application
+                            - user
+                            - organization_membership
+                            - agent
+                          description: >-
+                            The kind of principal the application actor
+                            represents.
+                          example: user
+                        user_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The user the actor represents; `null` for
+                            application and agent actors.
+                          example: user_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        organization_membership_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The organization membership the actor represents;
+                            `null` unless `kind` is `organization_membership`.
+                          example: null
+                        agent_instance_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The agent instance the actor represents; `null`
+                            unless `kind` is `agent`.
+                          example: null
+                      required:
+                        - id
+                        - kind
+                        - user_id
+                        - organization_membership_id
+                        - agent_instance_id
+                      description: The application actor that holds the grant.
+                    kind:
+                      type: string
+                      enum:
+                        - connect
+                        - connect_ema
+                        - connect_m2m
+                        - connect_exchange
+                      description: How the grant was obtained.
+                      example: connect
+                    organization_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The application actor's organization: the membership's
+                        organization for `organization_membership` actors, the
+                        application's organization for `application` actors, and
+                        `null` for `user` and `agent` actors.
+                      example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_consent_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The consent the grant was issued under; `null` for kinds
+                        without a consent.
+                      example: app_consent_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_authorization:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: >-
+                            Unique identifier of the authorization the
+                            application presented to obtain the grant.
+                          example: app_authz_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        kind:
+                          type: string
+                          enum:
+                            - authorization_code
+                            - device_code
+                            - legacy_refresh_token
+                            - idp_connection
+                            - issuer_trust
+                            - client_credential
+                            - token_exchange
+                            - session
+                            - workos_api_key
+                          description: The kind of authorization the application presented.
+                          example: authorization_code
+                        authkit_authorization_code_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The authorization code exchanged; `null` unless
+                            `kind` is `authorization_code`.
+                          example: 01EHWNCE74X7JSDV0X3SZ3KJNY
+                        device_authorization_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The device authorization completed; `null` unless
+                            `kind` is `device_code`.
+                          example: null
+                        session_refresh_token_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The refresh token presented; `null` unless `kind` is
+                            `legacy_refresh_token`.
+                          example: null
+                        connection_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The connection the user signed in through; `null`
+                            unless `kind` is `idp_connection`.
+                          example: null
+                        issuer_trust_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The trusted issuer whose assertion was presented;
+                            `null` unless `kind` is `issuer_trust`.
+                          example: null
+                        application_credential_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The client credential presented; `null` unless
+                            `kind` is `client_credential`.
+                          example: null
+                        parent_application_grant_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The grant whose token was exchanged; `null` unless
+                            `kind` is `token_exchange`.
+                          example: null
+                        session_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The user session presented; `null` unless `kind` is
+                            `session`.
+                          example: null
+                        workos_api_key_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The WorkOS API key presented; `null` unless `kind`
+                            is `workos_api_key`.
+                          example: null
+                      required:
+                        - id
+                        - kind
+                        - authkit_authorization_code_id
+                        - device_authorization_id
+                        - session_refresh_token_id
+                        - connection_id
+                        - issuer_trust_id
+                        - application_credential_id
+                        - parent_application_grant_id
+                        - session_id
+                        - workos_api_key_id
+                      description: >-
+                        The authorization the application presented to obtain
+                        the grant. Exactly one source ID, the one `kind` names,
+                        is set.
+                    authkit_oauth_resource:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Unique identifier of the OAuth resource.
+                          example: authkit_oauth_resource_01EHWNCE74X7JSDV0X3SZ3KJNY
+                        kind:
+                          type: string
+                          enum:
+                            - registered
+                            - environment
+                            - unregistered
+                          description: >-
+                            Whether the resource is customer-registered, the
+                            environment itself, or an unregistered audience.
+                          example: registered
+                        uri:
+                          type: string
+                          description: The URI of the resource.
+                          example: https://mcp.example.com
+                      required:
+                        - id
+                        - kind
+                        - uri
+                      description: >-
+                        The OAuth resource that tokens issued under the grant
+                        are for.
+                    scopes:
+                      type: array
+                      items:
+                        type: string
+                      description: >-
+                        The scopes the grant currently holds: OIDC scopes plus
+                        permission slugs.
+                      example:
+                        - openid
+                        - profile
+                    revoked_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        Timestamp when the grant was revoked; `null` if it has
+                        not been revoked.
+                      example: null
+                    created_at:
+                      type: string
+                      description: The timestamp when the grant was created.
+                      example: '2026-01-15T12:00:00.000Z'
+                    updated_at:
+                      type: string
+                      description: The timestamp when the grant was last updated.
+                      example: '2026-01-15T12:00:00.000Z'
+                  required:
+                    - object
+                    - id
+                    - application_id
+                    - application_actor
+                    - kind
+                    - organization_id
+                    - application_consent_id
+                    - application_authorization
+                    - authkit_oauth_resource
+                    - scopes
+                    - revoked_at
+                    - created_at
+                    - updated_at
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: application.grant.revoked
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the application grant object.
+                      const: application_grant
+                    id:
+                      type: string
+                      description: Unique identifier of the application grant.
+                      example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    kind:
+                      type: string
+                      enum:
+                        - connect
+                        - connect_ema
+                        - connect_m2m
+                        - connect_exchange
+                      description: How the grant was obtained.
+                      example: connect
+                    application_id:
+                      type: string
+                      description: The application the grant was issued to.
+                      example: app_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    organization_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The application actor's organization: the membership's
+                        organization for `organization_membership` actors, the
+                        application's organization for `application` actors, and
+                        `null` for `user` and `agent` actors.
+                      example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_consent_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The consent the grant was issued under; `null` for kinds
+                        without a consent.
+                      example: app_consent_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    revoked_at:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        Timestamp when the grant was revoked; `null` if it has
+                        not been revoked.
+                      example: null
+                    application_actor_id:
+                      type: string
+                      description: The application actor that held the grant.
+                      example: app_actor_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_authorization_id:
+                      type: string
+                      description: >-
+                        The authorization the application presented to obtain
+                        the grant.
+                      example: app_authz_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    authkit_oauth_resource_id:
+                      type: string
+                      description: >-
+                        The OAuth resource that tokens issued under the grant
+                        were for.
+                      example: authkit_oauth_resource_01EHWNCE74X7JSDV0X3SZ3KJNY
+                  required:
+                    - object
+                    - id
+                    - kind
+                    - application_id
+                    - organization_id
+                    - application_consent_id
+                    - revoked_at
+                    - application_actor_id
+                    - application_authorization_id
+                    - authkit_oauth_resource_id
                   description: The event payload.
                 created_at:
                   format: date-time
@@ -46263,6 +47026,88 @@ components:
         - default
         - created_at
         - updated_at
+    ProtectedResourcePermission:
+      type: object
+      properties:
+        object:
+          type: string
+          description: The Protected Resource Permission object.
+          example: protected_resource_permission
+          const: protected_resource_permission
+        permission_id:
+          type: string
+          description: The unique ID of the linked Permission.
+          example: permission_01HXYZ123456789ABCDEFGHIJ
+        permission_slug:
+          type: string
+          description: The slug of the linked Permission.
+          example: documents:read
+        kind:
+          type: string
+          enum:
+            - static
+            - rbac
+          description: >-
+            How the Permission is granted: `static` grants it to every caller of
+            the Protected Resource; `rbac` grants it only to callers whose roles
+            include it.
+          example: rbac
+        created_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - permission_id
+        - permission_slug
+        - kind
+        - created_at
+        - updated_at
+    ProtectedResourcePermissionList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProtectedResourcePermission'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: permission_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: permission_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
     RadarChallenge:
       type: object
       properties:
