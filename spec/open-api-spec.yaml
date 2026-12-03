@@ -26388,6 +26388,8 @@ components:
               - agent.blueprint.created
               - agent.blueprint.deleted
               - agent.blueprint.updated
+              - agent.identity.deleted
+              - agent.identity.merged
               - agent.instance.created
               - agent.instance.deleted
               - agent.instance.session.created
@@ -33378,6 +33380,125 @@ components:
                   example: event_01EHZNVPK3SFK441A1RGBFSHRT
                 event:
                   type: string
+                  const: agent.identity.deleted
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the agent identity object.
+                      const: agent_identity
+                    id:
+                      type: string
+                      description: >-
+                        The ID of the agent identity that was deleted. This
+                        includes identities that were kept as tombstones after a
+                        merge.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    environment_id:
+                      type: string
+                      description: The ID of the environment the identity belonged to.
+                      example: environment_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    deleted_at:
+                      type: string
+                      description: The timestamp when the agent identity was deleted.
+                      example: '2024-01-15T10:32:00.000Z'
+                  required:
+                    - object
+                    - id
+                    - environment_id
+                    - deleted_at
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: agent.identity.merged
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the agent identity merge object.
+                      const: agent_identity_merge
+                    from_agent_identity_id:
+                      type: string
+                      description: >-
+                        The ID of the agent identity that was merged away. It is
+                        kept as a tombstone and no longer takes registrations.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNZ
+                    to_agent_identity_id:
+                      type: string
+                      description: The ID of the surviving agent identity.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    agent_registration_id:
+                      type: string
+                      description: >-
+                        The ID of the agent registration whose claim caused the
+                        merge. It now belongs to the surviving identity.
+                      example: agent_reg_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    environment_id:
+                      type: string
+                      description: The ID of the environment both identities belong to.
+                      example: environment_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    merged_at:
+                      type: string
+                      description: The timestamp when the identities were merged.
+                      example: '2024-01-15T10:32:00.000Z'
+                  required:
+                    - object
+                    - from_agent_identity_id
+                    - to_agent_identity_id
+                    - agent_registration_id
+                    - environment_id
+                    - merged_at
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
                   const: agent.instance.created
                 data:
                   type: object
@@ -33791,6 +33912,20 @@ components:
                       type: string
                       description: The ID of the organization the registration belongs to.
                       example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    agent_identity_id:
+                      type: string
+                      description: >-
+                        The ID of the agent identity the registration belongs to
+                        after the claim.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    agent_identity_merged:
+                      type: boolean
+                      description: >-
+                        Whether this claim merged the registration's agent
+                        identity into an existing identity that already owned
+                        the claim email. When `true`, an `agent.identity.merged`
+                        event is also emitted.
+                      example: true
                     completed_by_attempt_id:
                       type: string
                       description: The ID of the claim attempt that completed the claim.
