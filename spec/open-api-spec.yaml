@@ -14893,6 +14893,7 @@ paths:
       summary: Initiate SSO
       tags:
         - sso
+      x-public-client: true
   /sso/jwks/{clientId}:
     get:
       description: >-
@@ -14927,6 +14928,7 @@ paths:
       summary: Get JWKS
       tags:
         - user-management.session-tokens
+      x-public-client: true
   /sso/logout:
     get:
       description: >-
@@ -14973,6 +14975,7 @@ paths:
       summary: Logout Redirect
       tags:
         - sso
+      x-public-client: true
   /sso/logout/authorize:
     post:
       description: >-
@@ -15055,6 +15058,7 @@ paths:
       summary: Get a User Profile
       tags:
         - sso
+      x-public-client: true
   /sso/token:
     post:
       description: >-
@@ -15203,6 +15207,7 @@ paths:
                     - client_id
                     - grant_type
                     - code
+                  x-public-client: true
                 - type: object
                   properties:
                     client_id:
@@ -15300,6 +15305,7 @@ paths:
                     - client_id
                     - grant_type
                     - refresh_token
+                  x-public-client: true
                 - type: object
                   properties:
                     client_id:
@@ -15664,6 +15670,7 @@ paths:
                     - client_id
                     - grant_type
                     - device_code
+                  x-public-client: true
       responses:
         '200':
           description: OK
@@ -16203,6 +16210,7 @@ paths:
       summary: Get an authorization URL
       tags:
         - user-management.authentication
+      x-public-client: true
   /user_management/authorize/device:
     post:
       description: >-
@@ -16249,6 +16257,7 @@ paths:
       summary: Get device authorization URL
       tags:
         - user-management.authentication
+      x-public-client: true
   /user_management/cors_origins:
     post:
       description: >-
@@ -18534,6 +18543,7 @@ paths:
       summary: Logout
       tags:
         - user-management.authentication
+      x-public-client: true
   /user_management/sessions/revoke:
     post:
       description: Revoke a [user session](/reference/authkit/session).
