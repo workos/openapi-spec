@@ -20959,6 +20959,64 @@ paths:
       tags:
         - user-management.waitlists
       x-sends-email: true
+  /vault/v1/keys:
+    get:
+      description: >-
+        List the encryption keys in the environment with cursor-based
+        pagination.
+      operationId: JumpWireWeb.KeyController.index
+      parameters:
+        - description: Upper limit on the number of keys to return.
+          in: query
+          name: limit
+          required: false
+          schema:
+            default: 10
+            example: 10
+            minimum: 1
+            type: integer
+        - description: Cursor for the previous page of results.
+          in: query
+          name: before
+          required: false
+          schema:
+            example: b21f3a8c-7e4d-4b1a-9c5e-2d8f6a7b3c4e
+            type: string
+        - description: Cursor for the next page of results.
+          in: query
+          name: after
+          required: false
+          schema:
+            example: a10e2b7d-6c3f-4a2b-8d1e-3f9a5b8c7d6e
+            type: string
+        - description: >-
+            JSON array of key context filters. Each filter has a `key` of
+            `context_key`, `context_value` or `search` (either one) and a
+            `value` to match, case-insensitively and in part. Values can contain
+            only letters, numbers, `/`, `_` and `-`. Filters with different keys
+            must all match; filters with the same key match if any of them does.
+          in: query
+          name: search
+          required: false
+          schema:
+            example: '[{"key":"context_key","value":"organization_id"}]'
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultKeyListResponse'
+          description: Key list.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request.
+      summary: List keys
+      tags:
+        - vault
   /vault/v1/keys/data-key:
     post:
       description: Generate an isolated encryption key for local encryption operations.
@@ -21021,6 +21079,46 @@ paths:
       summary: Decrypt a data key
       tags:
         - vault
+  /vault/v1/keys/metadata:
+    put:
+      description: >-
+        Look up the keys for a key context. Each key-value pair in `key_context`
+        is looked up on its own and returns the key Vault uses for that pair.
+        The response maps the ID of each key found to its metadata, in the same
+        shape as getting a single key. Pairs with no key are left out, so the
+        response is an empty object when none of them has a key. This request
+        only reads keys; it never creates one.
+      operationId: JumpWireWeb.KeyController.metadata
+      parameters: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultKeyMetadataRequest'
+        description: Key context to look up.
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultKeyMetadataResponse'
+          description: Keys found for the key context.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request, such as when `key_context` isn't an object.
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: '`key_context` is missing, empty or invalid.'
+      summary: Get keys by context
+      tags:
+        - vault
   /vault/v1/keys/rekey:
     post:
       description: Decrypt an existing data key and re-encrypt it under a new key context.
@@ -21053,6 +21151,131 @@ paths:
                 $ref: '#/components/schemas/Error'
           description: Validation error.
       summary: Re-encrypt a data key
+      tags:
+        - vault
+  /vault/v1/keys/{id}:
+    delete:
+      description: >-
+        Schedule a key managed by WorkOS Vault for deletion. The key stops
+        working as soon as the deletion is scheduled, so it can no longer create
+        or decrypt data keys. Its key material is destroyed after a waiting
+        period of at least 7 days, on the `scheduled_deletion` date in the
+        response. The key counts toward the environment's unique key limit until
+        it is destroyed. Deleting a key that is already scheduled for deletion
+        returns its existing deletion date. A scheduled deletion can't be
+        canceled through the API.
+      operationId: JumpWireWeb.KeyController.delete
+      parameters:
+        - description: Unique identifier of the key.
+          in: path
+          name: id
+          required: true
+          schema:
+            example: bf65e326-43a0-4b20-88c4-07ff3de5434c
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteVaultKeyResponse'
+          description: Deletion scheduled.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: >-
+            The key is externally managed (BYOK) and can't be deleted through
+            WorkOS Vault.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found.
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: The key is in a state that can't be deleted.
+        '500':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Internal error.
+      summary: Delete a key
+      tags:
+        - vault
+    get:
+      description: Fetch the metadata of an encryption key.
+      operationId: JumpWireWeb.KeyController.info
+      parameters:
+        - description: Unique identifier of the key.
+          in: path
+          name: id
+          required: true
+          schema:
+            example: bf65e326-43a0-4b20-88c4-07ff3de5434c
+            type: string
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultKey'
+          description: Key metadata.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Bad request, including when the environment has no key with this ID.
+      summary: Get a key
+      tags:
+        - vault
+    put:
+      description: >-
+        Set how often a key is automatically rotated. Automatic rotation is
+        enabled if it isn't already.
+      operationId: JumpWireWeb.KeyController.update
+      parameters:
+        - description: Unique identifier of the key.
+          in: path
+          name: id
+          required: true
+          schema:
+            example: bf65e326-43a0-4b20-88c4-07ff3de5434c
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVaultKeyRequest'
+        description: New rotation period.
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateVaultKeyResponse'
+          description: Rotation period updated.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: '`rotation_period` is missing or is not an integer from 90 to 2560.'
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: Not found.
+      summary: Update a key's rotation period
       tags:
         - vault
   /vault/v1/kv:
@@ -26165,6 +26388,8 @@ components:
               - agent.blueprint.created
               - agent.blueprint.deleted
               - agent.blueprint.updated
+              - agent.identity.deleted
+              - agent.identity.merged
               - agent.instance.created
               - agent.instance.deleted
               - agent.instance.session.created
@@ -28188,6 +28413,24 @@ components:
         - name
       title: DeleteObjectResponse
       type: object
+    DeleteVaultKeyResponse:
+      properties:
+        scheduled_deletion:
+          description: >-
+            Timestamp after which the key material is destroyed. This can be
+            more than 7 days away.
+          example: '2024-06-22T10:30:00.000Z'
+          format: date-time
+          type: string
+        success:
+          description: Whether the deletion was scheduled.
+          example: true
+          type: boolean
+      required:
+        - success
+        - scheduled_deletion
+      title: DeleteVaultKeyResponse
+      type: object
     Error:
       description: Error response body.
       properties:
@@ -28410,6 +28653,227 @@ components:
       required:
         - value
       title: UpdateObjectRequest
+      type: object
+    UpdateVaultKeyRequest:
+      properties:
+        rotation_period:
+          description: Number of days between automatic rotations, from 90 to 2560.
+          example: 365
+          maximum: 2560
+          minimum: 90
+          type: integer
+      required:
+        - rotation_period
+      title: UpdateVaultKeyRequest
+      type: object
+    UpdateVaultKeyResponse:
+      properties:
+        success:
+          description: Whether the rotation period was updated.
+          example: true
+          type: boolean
+      required:
+        - success
+      title: UpdateVaultKeyResponse
+      type: object
+    VaultKey:
+      description: Metadata for an encryption key managed by WorkOS Vault.
+      properties:
+        context:
+          additionalProperties:
+            type: string
+          description: The key context the key was created for.
+          example:
+            organization_id: org_01K8ZYT4AWJ6XP0E0S8CTBHE3P
+          type: object
+        created_at:
+          description: Timestamp when the key was created.
+          example: '2024-06-15T10:30:00.000Z'
+          format: date-time
+          type: string
+        description:
+          description: Description of the key, or `null` if it has none.
+          example: null
+          type:
+            - string
+            - 'null'
+        id:
+          description: Unique identifier of the key.
+          example: bf65e326-43a0-4b20-88c4-07ff3de5434c
+          type: string
+        key_rotation:
+          $ref: '#/components/schemas/VaultKeyRotation'
+        provider:
+          description: >-
+            Where the key is held. `wos_vault` is a key managed by WorkOS Vault;
+            `aws_kms` is an externally managed (BYOK) key in AWS KMS.
+          enum:
+            - wos_vault
+            - aws_kms
+          example: wos_vault
+          type: string
+        ready:
+          description: >-
+            Whether the key can currently be used to encrypt and decrypt data
+            keys.
+          example: true
+          type: boolean
+        rotations:
+          description: Timestamps of the key's past rotations.
+          example:
+            - '2025-06-15T10:30:00.000Z'
+          items:
+            format: date-time
+            type: string
+          type:
+            - array
+            - 'null'
+        scheduled_deletion:
+          description: >-
+            Timestamp after which the key material is destroyed, when the key is
+            scheduled for deletion.
+          example: null
+          format: date-time
+          type:
+            - string
+            - 'null'
+        state:
+          description: >-
+            Current state of the key, such as `enabled`, `disabled`,
+            `pending_deletion` or `pending_replica_deletion`. A key scheduled
+            for deletion is in `pending_deletion` or `pending_replica_deletion`.
+          example: enabled
+          type: string
+        type:
+          description: Encryption algorithm of the key.
+          example: AES-256-GCM
+          type:
+            - string
+            - 'null'
+      required:
+        - id
+        - provider
+        - state
+        - context
+        - ready
+        - created_at
+      title: VaultKey
+      type: object
+    VaultKeyListResponse:
+      properties:
+        data:
+          description: List of key summaries.
+          items:
+            $ref: '#/components/schemas/VaultKeySummary'
+          type: array
+        list_metadata:
+          $ref: '#/components/schemas/ListMetadata'
+      required:
+        - data
+        - list_metadata
+      title: VaultKeyListResponse
+      type: object
+    VaultKeyMetadataRequest:
+      properties:
+        key_context:
+          additionalProperties:
+            type: string
+          description: >-
+            The key context to look up, with at most 10 key-value pairs. Each
+            pair is looked up on its own.
+          example:
+            organization_id: org_01K8ZYT4AWJ6XP0E0S8CTBHE3P
+          maxProperties: 10
+          minProperties: 1
+          type: object
+      required:
+        - key_context
+      title: VaultKeyMetadataRequest
+      type: object
+    VaultKeyMetadataResponse:
+      additionalProperties:
+        $ref: '#/components/schemas/VaultKey'
+      description: >-
+        The keys found for the key context, keyed by key ID. A key-value pair
+        with no key is left out.
+      example:
+        bf65e326-43a0-4b20-88c4-07ff3de5434c:
+          context:
+            organization_id: org_01K8ZYT4AWJ6XP0E0S8CTBHE3P
+          created_at: '2024-06-15T10:30:00.000Z'
+          description: null
+          id: bf65e326-43a0-4b20-88c4-07ff3de5434c
+          key_rotation:
+            enabled: true
+            next_rotation: '2025-06-15T10:30:00.000Z'
+            rotation_period: 365
+          provider: wos_vault
+          ready: true
+          rotations:
+            - '2025-06-15T10:30:00.000Z'
+          scheduled_deletion: null
+          state: enabled
+          type: AES-256-GCM
+      title: VaultKeyMetadataResponse
+      type: object
+    VaultKeyRotation:
+      description: Automatic rotation settings of a key.
+      properties:
+        enabled:
+          description: Whether automatic rotation is enabled.
+          example: true
+          type: boolean
+        next_rotation:
+          description: Timestamp of the next scheduled rotation.
+          example: '2025-06-15T10:30:00.000Z'
+          format: date-time
+          type:
+            - string
+            - 'null'
+        rotation_period:
+          description: Number of days between automatic rotations.
+          example: 365
+          type:
+            - integer
+            - 'null'
+      required:
+        - enabled
+      title: VaultKeyRotation
+      type:
+        - object
+        - 'null'
+    VaultKeySummary:
+      description: Summary of an encryption key returned in list responses.
+      properties:
+        context:
+          additionalProperties:
+            type: string
+          description: The key context the key was created for.
+          example:
+            organization_id: org_01K8ZYT4AWJ6XP0E0S8CTBHE3P
+          type: object
+        created_at:
+          description: Timestamp when the key was created.
+          example: '2024-06-15T10:30:00.000Z'
+          format: date-time
+          type: string
+        id:
+          description: Unique identifier of the key.
+          example: bf65e326-43a0-4b20-88c4-07ff3de5434c
+          type: string
+        provider:
+          description: Where the key is held.
+          enum:
+            - wos_vault
+            - aws_kms
+          example: wos_vault
+          type: string
+      required:
+        - id
+        - provider
+        - context
+        - created_at
+      title: VaultKeySummary
       type: object
     VersionListResponse:
       properties:
@@ -32916,6 +33380,125 @@ components:
                   example: event_01EHZNVPK3SFK441A1RGBFSHRT
                 event:
                   type: string
+                  const: agent.identity.deleted
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the agent identity object.
+                      const: agent_identity
+                    id:
+                      type: string
+                      description: >-
+                        The ID of the agent identity that was deleted. This
+                        includes identities that were kept as tombstones after a
+                        merge.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    environment_id:
+                      type: string
+                      description: The ID of the environment the identity belonged to.
+                      example: environment_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    deleted_at:
+                      type: string
+                      description: The timestamp when the agent identity was deleted.
+                      example: '2024-01-15T10:32:00.000Z'
+                  required:
+                    - object
+                    - id
+                    - environment_id
+                    - deleted_at
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: agent.identity.merged
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the agent identity merge object.
+                      const: agent_identity_merge
+                    from_agent_identity_id:
+                      type: string
+                      description: >-
+                        The ID of the agent identity that was merged away. It is
+                        kept as a tombstone and no longer takes registrations.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNZ
+                    to_agent_identity_id:
+                      type: string
+                      description: The ID of the surviving agent identity.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    agent_registration_id:
+                      type: string
+                      description: >-
+                        The ID of the agent registration whose claim caused the
+                        merge. It now belongs to the surviving identity.
+                      example: agent_reg_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    environment_id:
+                      type: string
+                      description: The ID of the environment both identities belong to.
+                      example: environment_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    merged_at:
+                      type: string
+                      description: The timestamp when the identities were merged.
+                      example: '2024-01-15T10:32:00.000Z'
+                  required:
+                    - object
+                    - from_agent_identity_id
+                    - to_agent_identity_id
+                    - agent_registration_id
+                    - environment_id
+                    - merged_at
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
                   const: agent.instance.created
                 data:
                   type: object
@@ -33329,6 +33912,20 @@ components:
                       type: string
                       description: The ID of the organization the registration belongs to.
                       example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    agent_identity_id:
+                      type: string
+                      description: >-
+                        The ID of the agent identity the registration belongs to
+                        after the claim.
+                      example: agent_identity_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    agent_identity_merged:
+                      type: boolean
+                      description: >-
+                        Whether this claim merged the registration's agent
+                        identity into an existing identity that already owned
+                        the claim email. When `true`, an `agent.identity.merged`
+                        event is also emitted.
+                      example: true
                     completed_by_attempt_id:
                       type: string
                       description: The ID of the claim attempt that completed the claim.
