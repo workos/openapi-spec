@@ -35375,6 +35375,112 @@ components:
                   example: event_01EHZNVPK3SFK441A1RGBFSHRT
                 event:
                   type: string
+                  const: application.grant.downscoped
+                data:
+                  type: object
+                  properties:
+                    object:
+                      type: string
+                      description: Distinguishes the application grant object.
+                      const: application_grant
+                    id:
+                      type: string
+                      description: Unique identifier of the application grant.
+                      example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    kind:
+                      type: string
+                      enum:
+                        - connect
+                        - connect_ema
+                        - connect_m2m
+                        - connect_exchange
+                        - agent_user
+                      description: How the grant was obtained.
+                      example: connect
+                    application_id:
+                      type: string
+                      description: The application the grant was issued to.
+                      example: app_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    organization_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The application actor's organization: the membership's
+                        organization for `organization_membership` actors, the
+                        application's organization for `application` actors, and
+                        `null` for `user` and `agent` actors.
+                      example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_consent_id:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The consent the grant was issued under; `null` for kinds
+                        without a consent.
+                      example: app_consent_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_actor_id:
+                      type: string
+                      description: The application actor that held the grant.
+                      example: app_actor_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    application_authorization_id:
+                      type: string
+                      description: >-
+                        The authorization the application presented to obtain
+                        the grant.
+                      example: app_authz_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    authkit_oauth_resource_id:
+                      type: string
+                      description: >-
+                        The OAuth resource that tokens issued under the grant
+                        were for.
+                      example: authkit_oauth_resource_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    removed_scopes:
+                      type: array
+                      items:
+                        type: string
+                      description: >-
+                        The permission slugs removed from the grant. Tokens
+                        issued under the grant no longer carry them.
+                      example:
+                        - crm:write
+                  required:
+                    - object
+                    - id
+                    - kind
+                    - application_id
+                    - organization_id
+                    - application_consent_id
+                    - application_actor_id
+                    - application_authorization_id
+                    - authkit_oauth_resource_id
+                    - removed_scopes
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
                   const: application.grant.revoked
                 data:
                   type: object
