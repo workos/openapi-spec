@@ -27,6 +27,18 @@ paths:
                   maxLength: 1000
                   description: Human-readable description of the agent blueprint.
                   example: Finds and qualifies sales prospects.
+                permissions_enforcement:
+                  type: string
+                  enum:
+                    - rbac
+                    - static
+                  description: >-
+                    How delegated access token permissions are derived: `rbac`
+                    keeps only the permissions the user's current roles still
+                    hold, `static` keeps every delegated permission regardless
+                    of the user's roles. Defaults to `rbac`. `static` is only
+                    available to teams in the protected resources beta.
+                  example: rbac
                 permissions:
                   default: []
                   type: array
@@ -386,6 +398,18 @@ paths:
                     Human-readable description of the agent blueprint. Pass
                     `null` to clear it.
                   example: Finds and qualifies sales prospects.
+                permissions_enforcement:
+                  type: string
+                  enum:
+                    - rbac
+                    - static
+                  description: >-
+                    How delegated access token permissions are derived: `rbac`
+                    keeps only the permissions the user's current roles still
+                    hold, `static` keeps every delegated permission regardless
+                    of the user's roles. `static` is only available to teams in
+                    the protected resources beta.
+                  example: rbac
                 permissions:
                   type: array
                   items:
@@ -29162,6 +29186,16 @@ components:
             - 'null'
           description: Human-readable description of the agent blueprint.
           example: Finds and qualifies sales prospects.
+        permissions_enforcement:
+          type: string
+          enum:
+            - rbac
+            - static
+          description: >-
+            How delegated access token permissions are derived: `rbac` keeps
+            only the permissions the user's current roles still hold, `static`
+            keeps every delegated permission regardless of the user's roles.
+          example: rbac
         permissions:
           type: array
           items:
@@ -29291,6 +29325,7 @@ components:
         - id
         - name
         - description
+        - permissions_enforcement
         - permissions
         - scoped_permissions
         - invocable_by
@@ -33009,6 +33044,18 @@ components:
                         - 'null'
                       description: Human-readable description of the agent blueprint.
                       example: Finds and qualifies sales prospects.
+                    permissions_enforcement:
+                      type: string
+                      enum:
+                        - rbac
+                        - static
+                      description: >-
+                        How delegated access token permissions are derived:
+                        `rbac` keeps only the permissions the user's current
+                        roles still hold, `static` keeps every delegated
+                        permission regardless of the user's roles. Absent from
+                        events emitted before this field was added.
+                      example: rbac
                     permissions:
                       type: array
                       items:
@@ -33250,6 +33297,18 @@ components:
                         - 'null'
                       description: Human-readable description of the agent blueprint.
                       example: Finds and qualifies sales prospects.
+                    permissions_enforcement:
+                      type: string
+                      enum:
+                        - rbac
+                        - static
+                      description: >-
+                        How delegated access token permissions are derived:
+                        `rbac` keeps only the permissions the user's current
+                        roles still hold, `static` keeps every delegated
+                        permission regardless of the user's roles. Absent from
+                        events emitted before this field was added.
+                      example: rbac
                     permissions:
                       type: array
                       items:
