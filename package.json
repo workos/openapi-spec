@@ -57,7 +57,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@workos/oagen": "^0.37.0",
+    "@workos/oagen": "^0.38.0",
     "@workos/oagen-emitters": "^0.25.14",
     "diff2html": "^3.5.0",
     "husky": "^9.1.7",
