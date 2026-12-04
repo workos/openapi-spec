@@ -26731,6 +26731,7 @@ components:
         - external_auth_session_already_completed
         - external_id_already_in_use
         - external_id_already_used
+        - grant_revoked
         - group_membership_limit_exceeded
         - group_membership_update_overlap
         - group_role_assignment_update_overlap
@@ -29420,6 +29421,14 @@ components:
           type: string
           description: The agent instance session backing the token.
           example: agent_session_01EHWNCE74X7JSDV0X3SZ3KJNY
+        application_grant_id:
+          type:
+            - string
+            - 'null'
+          description: >-
+            The application grant backing the token, or `null` when the token is
+            backed by an agent instance session.
+          example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
         organization_id:
           type: string
           description: The organization the agent acts within.
