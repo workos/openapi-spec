@@ -13813,6 +13813,112 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+  /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}:
+    put:
+      description: >-
+        Links an Agent Blueprint to a Protected Resource, offering it as a
+        profile when a user authorizes a client for the resource. An Agent
+        Blueprint links to one Protected Resource at most. Linking one already
+        linked to this Protected Resource changes nothing.
+      operationId: ProtectedResourcesController_linkAgentBlueprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: agent_blueprint_id
+          required: true
+          in: path
+          description: The ID of an Agent Blueprint in the environment.
+          schema:
+            type: string
+            example: agent_blueprint_01JZ8X4N2R7Q9M3K5T6V8W0Y1B
+      responses:
+        '204':
+          description: Agent Blueprint linked successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource or Agent Blueprint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Agent Blueprint not found:
+                  'agent_blueprint_01JZ8X4N2R7Q9M3K5T6V8W0Y1B'.
+        '409':
+          description: The Agent Blueprint is linked to another Protected Resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Agent Blueprint 'agent_blueprint_01JZ8X4N2R7Q9M3K5T6V8W0Y1B'
+                  is already linked to Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'. Unlink it
+                  first.
+      summary: Link an Agent Blueprint to a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
+    delete:
+      description: >-
+        Unlinks an Agent Blueprint from a Protected Resource and revokes the
+        grants users gave its agents for the resource.
+      operationId: ProtectedResourcesController_unlinkAgentBlueprint
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: The unique ID of the Protected Resource.
+          schema:
+            type: string
+            example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
+        - name: agent_blueprint_id
+          required: true
+          in: path
+          description: The ID of an Agent Blueprint in the environment.
+          schema:
+            type: string
+            example: agent_blueprint_01JZ8X4N2R7Q9M3K5T6V8W0Y1B
+      responses:
+        '204':
+          description: Agent Blueprint unlinked successfully.
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: Unauthorized
+        '404':
+          description: Protected Resource or Agent Blueprint not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+              example:
+                message: >-
+                  Agent Blueprint 'agent_blueprint_01JZ8X4N2R7Q9M3K5T6V8W0Y1B'
+                  is not linked to Protected Resource
+                  'protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A'.
+      summary: Unlink an Agent Blueprint from a Protected Resource
+      tags:
+        - protected-resources
+      x-feature-flag: protected-resources-api
   /protected_resources/{id}/indicators:
     get:
       description: >-
