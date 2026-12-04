@@ -35150,6 +35150,7 @@ components:
                         - connect_m2m
                         - connect_exchange
                         - agent_user
+                        - agent_user_ema
                       description: How the grant was obtained.
                       example: connect
                     organization_id:
@@ -35395,6 +35396,7 @@ components:
                         - connect_m2m
                         - connect_exchange
                         - agent_user
+                        - agent_user_ema
                       description: How the grant was obtained.
                       example: connect
                     application_id:
@@ -35501,6 +35503,7 @@ components:
                         - connect_m2m
                         - connect_exchange
                         - agent_user
+                        - agent_user_ema
                       description: How the grant was obtained.
                       example: connect
                     application_id:
