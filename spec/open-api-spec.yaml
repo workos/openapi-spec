@@ -29298,9 +29298,13 @@ components:
             - revoked
           description: Current status of the agent registration.
         user_code:
-          type: string
+          type:
+            - string
+            - 'null'
           format: password
-          description: The user code the agent needs to complete the claim.
+          description: >-
+            The user code the agent needs to complete the claim. Null while the
+            user must first consent at claim/approve.
           example: BCDF-GHJK
         organizations:
           type: array
@@ -29319,6 +29323,91 @@ components:
               - id
               - name
           description: Organizations the user belongs to, offered as placement choices.
+        agent_client:
+          type: object
+          properties:
+            id:
+              type: string
+              description: The agent client application ID.
+              example: app_01EHWNCE74X7JSDV0X3SZ3KJNY
+            name:
+              type: string
+              description: The agent client name.
+              example: Gift Assistant
+          required:
+            - id
+            - name
+          description: >-
+            The agent client asking for access. Present when consent is
+            required.
+        resource:
+          description: >-
+            The resource the agent asks to access. Present when consent is
+            required.
+          oneOf:
+            - type: object
+              properties:
+                uri:
+                  type: string
+                  description: The URI of the resource the agent asks to access.
+                  example: https://mcp.example.com/mcp
+              required:
+                - uri
+            - type: 'null'
+        organization:
+          description: >-
+            The selected (or only) organization. Null while the user must choose
+            one. Present when consent is required.
+          oneOf:
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: The organization ID.
+                  example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                name:
+                  type: string
+                  description: The organization name.
+                  example: Acme Corp
+              required:
+                - id
+                - name
+            - type: 'null'
+        agent_profiles:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                description: The agent blueprint ID.
+                example: agent_blueprint_01EHWNCE74X7JSDV0X3SZ3KJNY
+              name:
+                type: string
+                description: The agent blueprint name.
+                example: Personal Shopper
+              permissions_enforcement:
+                type: string
+                enum:
+                  - rbac
+                  - static
+                description: How the profile enforces its permissions.
+              permissions:
+                type: array
+                items:
+                  type: string
+                description: Permission slugs the user may grant.
+                example:
+                  - gifts:read
+                  - gifts:claim
+            required:
+              - id
+              - name
+              - permissions_enforcement
+              - permissions
+          description: >-
+            Agent profiles the user may grant in the organization. Empty when
+            none is eligible. Present when consent is required.
       required:
         - id
         - status
