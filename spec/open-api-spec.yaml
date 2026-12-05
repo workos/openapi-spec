@@ -58,8 +58,9 @@ paths:
                               enum:
                                 - delegated
                                 - autonomous
+                                - anonymous
                             minItems: 1
-                            maxItems: 2
+                            maxItems: 3
                             description: >-
                               Instance types whose sessions receive the
                               permission: `delegated`, `autonomous`, or both.
@@ -141,16 +142,19 @@ paths:
                         enum:
                           - delegated
                           - autonomous
+                          - anonymous
                       minItems: 1
-                      maxItems: 2
+                      maxItems: 3
                       description: >-
                         Instance types that may be minted from this blueprint:
                         `delegated` (a user-delegated session, minted with a
                         user access token) and/or `autonomous` (a session acting
                         as the agent itself, minted with an agent registration
-                        credential). Agent-delegated chaining and refreshes are
-                        checked against the type of the presenting instance.
-                        Defaults to both.
+                        credential), and/or `anonymous` (a session for no user,
+                        from an unclaimed agent registration). Agent-delegated
+                        chaining and refreshes are checked against the type of
+                        the presenting instance. Defaults to `delegated` and
+                        `autonomous`.
                       example:
                         - delegated
                         - autonomous
@@ -428,8 +432,9 @@ paths:
                               enum:
                                 - delegated
                                 - autonomous
+                                - anonymous
                             minItems: 1
-                            maxItems: 2
+                            maxItems: 3
                             description: >-
                               Instance types whose sessions receive the
                               permission: `delegated`, `autonomous`, or both.
@@ -506,8 +511,9 @@ paths:
                         enum:
                           - delegated
                           - autonomous
+                          - anonymous
                       minItems: 1
-                      maxItems: 2
+                      maxItems: 3
                       description: >-
                         Instance types that may be minted from this blueprint:
                         `delegated` and/or `autonomous`. At least one is
@@ -29329,6 +29335,7 @@ components:
                   enum:
                     - delegated
                     - autonomous
+                    - anonymous
                 minItems: 1
                 description: >-
                   Instance types whose sessions receive the permission:
@@ -29385,6 +29392,7 @@ components:
                 enum:
                   - delegated
                   - autonomous
+                  - anonymous
               description: >-
                 Instance types that may be minted from this blueprint:
                 `delegated` and/or `autonomous`.
@@ -29471,9 +29479,11 @@ components:
           enum:
             - delegated
             - autonomous
+            - anonymous
           description: >-
-            Whether the instance acts on behalf of a specific user (`delegated`)
-            or as itself (`autonomous`).
+            Whether the instance acts on behalf of a specific user
+            (`delegated`), as itself (`autonomous`), or for no user through an
+            unclaimed agent registration (`anonymous`).
         created_at:
           type: string
           format: date-time
@@ -33189,10 +33199,12 @@ components:
                               enum:
                                 - delegated
                                 - autonomous
+                                - anonymous
                             minItems: 1
                             description: >-
                               Instance types whose sessions receive the
-                              permission: `delegated`, `autonomous`, or both.
+                              permission: any of `delegated`, `autonomous`, and
+                              `anonymous`.
                             example: &ref_39
                               - delegated
                         required:
@@ -33246,6 +33258,7 @@ components:
                             enum:
                               - delegated
                               - autonomous
+                              - anonymous
                           description: >-
                             Instance types that may be minted from this
                             blueprint: `delegated` (acting for a user) and/or
@@ -33440,10 +33453,12 @@ components:
                               enum:
                                 - delegated
                                 - autonomous
+                                - anonymous
                             minItems: 1
                             description: >-
                               Instance types whose sessions receive the
-                              permission: `delegated`, `autonomous`, or both.
+                              permission: any of `delegated`, `autonomous`, and
+                              `anonymous`.
                             example: *ref_39
                         required:
                           - slug
@@ -33487,6 +33502,7 @@ components:
                             enum:
                               - delegated
                               - autonomous
+                              - anonymous
                           description: >-
                             Instance types that may be minted from this
                             blueprint: `delegated` (acting for a user) and/or
@@ -33716,10 +33732,12 @@ components:
                       enum:
                         - delegated
                         - autonomous
+                        - anonymous
                       description: >-
                         Whether the instance acts on behalf of a user
-                        (`delegated`) or as itself within an organization
-                        (`autonomous`).
+                        (`delegated`), as itself within an organization
+                        (`autonomous`), or for no user through an unclaimed
+                        agent registration (`anonymous`).
                     created_at:
                       type: string
                       description: The timestamp when the agent instance was created.
@@ -33796,10 +33814,12 @@ components:
                       enum:
                         - delegated
                         - autonomous
+                        - anonymous
                       description: >-
                         Whether the instance acts on behalf of a user
-                        (`delegated`) or as itself within an organization
-                        (`autonomous`).
+                        (`delegated`), as itself within an organization
+                        (`autonomous`), or for no user through an unclaimed
+                        agent registration (`anonymous`).
                     created_at:
                       type: string
                       description: The timestamp when the agent instance was created.
@@ -35151,6 +35171,7 @@ components:
                         - connect_exchange
                         - agent_user
                         - agent_user_ema
+                        - agent_anonymous
                       description: How the grant was obtained.
                       example: connect
                     organization_id:
@@ -35192,6 +35213,7 @@ components:
                             - token_exchange
                             - session
                             - workos_api_key
+                            - agent_registration
                           description: The kind of authorization the application presented.
                           example: authorization_code
                         authkit_authorization_code_id:
@@ -35265,6 +35287,16 @@ components:
                           description: >-
                             The WorkOS API key presented; `null` unless `kind`
                             is `workos_api_key`.
+                          example: null
+                        agent_registration_id:
+                          type:
+                            - string
+                            - 'null'
+                          description: >-
+                            The agent registration presented; `null` unless
+                            `kind` is `agent_registration`. Absent from events
+                            recorded before agent registrations could authorize
+                            grants.
                           example: null
                       required:
                         - id
@@ -35397,6 +35429,7 @@ components:
                         - connect_exchange
                         - agent_user
                         - agent_user_ema
+                        - agent_anonymous
                       description: How the grant was obtained.
                       example: connect
                     application_id:
@@ -35504,6 +35537,7 @@ components:
                         - connect_exchange
                         - agent_user
                         - agent_user_ema
+                        - agent_anonymous
                       description: How the grant was obtained.
                       example: connect
                     application_id:
