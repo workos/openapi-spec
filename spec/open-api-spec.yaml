@@ -39,6 +39,25 @@ paths:
                     of the user's roles. Defaults to `rbac`. `static` is only
                     available to teams in the protected resources beta.
                   example: rbac
+                allowed_auth_methods:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - api_key
+                      - mcp
+                      - ema
+                      - agent_registration
+                  maxItems: 4
+                  description: >-
+                    Authorization methods that may mint grants or sessions for
+                    this blueprint, within what the environment allows:
+                    `api_key`, `mcp`, `ema`, and `agent_registration`. Defaults
+                    to `api_key`, `mcp` and `ema`. An empty list allows none.
+                  example:
+                    - api_key
+                    - mcp
+                    - ema
                 permissions:
                   default: []
                   type: array
@@ -63,9 +82,9 @@ paths:
                             maxItems: 3
                             description: >-
                               Instance types whose sessions receive the
-                              permission: `delegated`, `autonomous`, or both.
-                              Agent-delegated chaining and refreshes use the
-                              type of the presenting instance.
+                              permission: any of `delegated`, `autonomous`, and
+                              `anonymous`. Agent-delegated chaining and
+                              refreshes use the type of the presenting instance.
                             example:
                               - delegated
                         required:
@@ -80,7 +99,7 @@ paths:
                         description: >-
                           Deprecated: a bare permission slug. An existing
                           permission keeps its instance types; a new one applies
-                          to both `delegated` and `autonomous`. Pass an object
+                          to `delegated` and `autonomous`. Pass an object
                           instead.
                         example: crm:read
                   maxItems: 1000
@@ -414,6 +433,33 @@ paths:
                     of the user's roles. `static` is only available to teams in
                     the protected resources beta.
                   example: rbac
+                allowed_auth_methods:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - api_key
+                      - mcp
+                      - ema
+                      - agent_registration
+                  maxItems: 4
+                  description: >-
+                    Authorization methods that may mint grants or sessions for
+                    this blueprint. Removing a method refuses new grants and
+                    sessions through it at once; grants already issued through
+                    it stay live unless `revoke_existing_grants` is `true`.
+                  example:
+                    - api_key
+                    - mcp
+                    - ema
+                revoke_existing_grants:
+                  type: boolean
+                  description: >-
+                    When `true`, revokes the live grants of this blueprint's
+                    agents that were issued through an authorization method the
+                    blueprint no longer allows after this update. Defaults to
+                    `false`.
+                  example: false
                 permissions:
                   type: array
                   items:
@@ -437,9 +483,9 @@ paths:
                             maxItems: 3
                             description: >-
                               Instance types whose sessions receive the
-                              permission: `delegated`, `autonomous`, or both.
-                              Agent-delegated chaining and refreshes use the
-                              type of the presenting instance.
+                              permission: any of `delegated`, `autonomous`, and
+                              `anonymous`. Agent-delegated chaining and
+                              refreshes use the type of the presenting instance.
                             example:
                               - delegated
                         required:
@@ -454,7 +500,7 @@ paths:
                         description: >-
                           Deprecated: a bare permission slug. An existing
                           permission keeps its instance types; a new one applies
-                          to both `delegated` and `autonomous`. Pass an object
+                          to `delegated` and `autonomous`. Pass an object
                           instead.
                         example: crm:read
                   maxItems: 1000
@@ -516,9 +562,9 @@ paths:
                       maxItems: 3
                       description: >-
                         Instance types that may be minted from this blueprint:
-                        `delegated` and/or `autonomous`. At least one is
-                        required; existing sessions of a removed type are
-                        refused at their next refresh.
+                        any of `delegated`, `autonomous`, and `anonymous`. At
+                        least one is required; existing sessions of a removed
+                        type are refused at their next refresh.
                       example:
                         - delegated
                         - autonomous
@@ -26802,6 +26848,7 @@ components:
         - application_consent_required
         - auth_method_disabled
         - auth_method_mismatch
+        - auth_method_not_allowed
         - authentication_method_not_allowed
         - authorization_resource_external_id_conflict
         - bad_request
@@ -27314,7 +27361,7 @@ components:
         - message
     AuthMethodMismatchErrorBody:
       type: object
-      properties: &ref_51
+      properties: &ref_52
         code:
           type: string
           const: auth_method_mismatch
@@ -27328,13 +27375,13 @@ components:
           example: >-
             This installation uses oauth authentication. Use the POST
             /:slug/token endpoint instead.
-      required: &ref_52
+      required: &ref_53
         - code
         - message
       x-component-name: AuthMethodMismatchError
     AccountSelectionRequiredErrorBody:
       type: object
-      properties: &ref_53
+      properties: &ref_54
         code:
           type: string
           const: account_selection_required
@@ -27348,7 +27395,7 @@ components:
           example: >-
             Several connected accounts match this user for this provider. Name
             one with a connected account id.
-      required: &ref_54
+      required: &ref_55
         - code
         - message
       x-component-name: AccountSelectionRequiredError
@@ -29308,6 +29355,23 @@ components:
             only the permissions the user's current roles still hold, `static`
             keeps every delegated permission regardless of the user's roles.
           example: rbac
+        allowed_auth_methods:
+          type: array
+          items:
+            type: string
+            enum:
+              - api_key
+              - mcp
+              - ema
+              - agent_registration
+          description: >-
+            Authorization methods that may mint grants or sessions for this
+            blueprint, within what the environment allows: `api_key`, `mcp`,
+            `ema`, and/or `agent_registration`.
+          example:
+            - api_key
+            - mcp
+            - ema
         permissions:
           type: array
           items:
@@ -29338,8 +29402,8 @@ components:
                     - anonymous
                 minItems: 1
                 description: >-
-                  Instance types whose sessions receive the permission:
-                  `delegated`, `autonomous`, or both.
+                  Instance types whose sessions receive the permission: any of
+                  `delegated`, `autonomous`, and `anonymous`.
                 example:
                   - delegated
             required:
@@ -29394,8 +29458,8 @@ components:
                   - autonomous
                   - anonymous
               description: >-
-                Instance types that may be minted from this blueprint:
-                `delegated` and/or `autonomous`.
+                Instance types that may be minted from this blueprint: any of
+                `delegated`, `autonomous`, and `anonymous`.
               example:
                 - delegated
                 - autonomous
@@ -29440,6 +29504,7 @@ components:
         - name
         - description
         - permissions_enforcement
+        - allowed_auth_methods
         - permissions
         - scoped_permissions
         - invocable_by
@@ -32963,7 +33028,7 @@ components:
             - data
             - created_at
           description: An event emitted by WorkOS.
-          example: &ref_50
+          example: &ref_51
             object: event
             id: event_01EHZNVPK3SFK441A1RGBFSHRT
             event: dsync.user.created
@@ -33172,6 +33237,24 @@ components:
                         permission regardless of the user's roles. Absent from
                         events emitted before this field was added.
                       example: rbac
+                    allowed_auth_methods:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - api_key
+                          - mcp
+                          - ema
+                          - agent_registration
+                      description: >-
+                        Authorization methods that may mint grants or sessions
+                        for this blueprint: `api_key`, `mcp`, `ema`, and/or
+                        `agent_registration`. Absent from events emitted before
+                        this field was added.
+                      example: &ref_38
+                        - api_key
+                        - mcp
+                        - ema
                     permissions:
                       type: array
                       items:
@@ -33180,7 +33263,7 @@ components:
                       description: >-
                         Deprecated: use `scoped_permissions`. Slugs of every
                         permission in the ceiling, across all instance types.
-                      example: &ref_38
+                      example: &ref_39
                         - crm:read
                         - email:send
                     scoped_permissions:
@@ -33205,7 +33288,7 @@ components:
                               Instance types whose sessions receive the
                               permission: any of `delegated`, `autonomous`, and
                               `anonymous`.
-                            example: &ref_39
+                            example: &ref_40
                               - delegated
                         required:
                           - slug
@@ -33215,7 +33298,7 @@ components:
                         from this blueprint may do, with the instance types that
                         receive each one. Absent from events emitted before this
                         field was added.
-                      example: &ref_40
+                      example: &ref_41
                         - slug: crm:read
                           instance_types:
                             - delegated
@@ -33233,7 +33316,7 @@ components:
                           description: >-
                             Role slugs whose members may mint user-delegated
                             sessions from this blueprint.
-                          example: &ref_41
+                          example: &ref_42
                             - manager
                         organization_ids:
                           type: array
@@ -33242,7 +33325,7 @@ components:
                           description: >-
                             Organizations in which autonomous sessions may be
                             minted from this blueprint.
-                          example: &ref_42
+                          example: &ref_43
                             - org_01EHWNCE74X7JSDV0X3SZ3KJNY
                       required:
                         - role_slugs
@@ -33263,7 +33346,7 @@ components:
                             Instance types that may be minted from this
                             blueprint: `delegated` (acting for a user) and/or
                             `autonomous` (acting as the agent itself).
-                          example: &ref_43
+                          example: &ref_44
                             - delegated
                             - autonomous
                       required:
@@ -33428,6 +33511,21 @@ components:
                         permission regardless of the user's roles. Absent from
                         events emitted before this field was added.
                       example: rbac
+                    allowed_auth_methods:
+                      type: array
+                      items:
+                        type: string
+                        enum:
+                          - api_key
+                          - mcp
+                          - ema
+                          - agent_registration
+                      description: >-
+                        Authorization methods that may mint grants or sessions
+                        for this blueprint: `api_key`, `mcp`, `ema`, and/or
+                        `agent_registration`. Absent from events emitted before
+                        this field was added.
+                      example: *ref_38
                     permissions:
                       type: array
                       items:
@@ -33436,7 +33534,7 @@ components:
                       description: >-
                         Deprecated: use `scoped_permissions`. Slugs of every
                         permission in the ceiling, across all instance types.
-                      example: *ref_38
+                      example: *ref_39
                     scoped_permissions:
                       type: array
                       items:
@@ -33459,7 +33557,7 @@ components:
                               Instance types whose sessions receive the
                               permission: any of `delegated`, `autonomous`, and
                               `anonymous`.
-                            example: *ref_39
+                            example: *ref_40
                         required:
                           - slug
                           - instance_types
@@ -33468,7 +33566,7 @@ components:
                         from this blueprint may do, with the instance types that
                         receive each one. Absent from events emitted before this
                         field was added.
-                      example: *ref_40
+                      example: *ref_41
                     invocable_by:
                       type: object
                       properties:
@@ -33479,7 +33577,7 @@ components:
                           description: >-
                             Role slugs whose members may mint user-delegated
                             sessions from this blueprint.
-                          example: *ref_41
+                          example: *ref_42
                         organization_ids:
                           type: array
                           items:
@@ -33487,7 +33585,7 @@ components:
                           description: >-
                             Organizations in which autonomous sessions may be
                             minted from this blueprint.
-                          example: *ref_42
+                          example: *ref_43
                       required:
                         - role_slugs
                         - organization_ids
@@ -33507,7 +33605,7 @@ components:
                             Instance types that may be minted from this
                             blueprint: `delegated` (acting for a user) and/or
                             `autonomous` (acting as the agent itself).
-                          example: *ref_43
+                          example: *ref_44
                       required:
                         - instance_types
                       description: How sessions may be minted from this blueprint.
@@ -34684,7 +34782,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted to the API key.
-                      example: &ref_44
+                      example: &ref_45
                         - users:read
                         - users:write
                     created_at:
@@ -34810,7 +34908,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted to the API key.
-                      example: *ref_44
+                      example: *ref_45
                     created_at:
                       type: string
                       description: The timestamp when the API key was created.
@@ -34934,7 +35032,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted to the API key.
-                      example: *ref_44
+                      example: *ref_45
                     created_at:
                       type: string
                       description: The timestamp when the API key was created.
@@ -38955,7 +39053,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: &ref_45
+                      example: &ref_46
                         - reports
                     enabled:
                       type: boolean
@@ -39116,7 +39214,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: *ref_45
+                      example: *ref_46
                     enabled:
                       type: boolean
                       description: >-
@@ -39480,7 +39578,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: *ref_45
+                      example: *ref_46
                     enabled:
                       type: boolean
                       description: >-
@@ -39576,7 +39674,7 @@ components:
                               items:
                                 type: string
                               description: The previous tags of the flag.
-                              example: &ref_46
+                              example: &ref_47
                                 - beta
                                 - release
                             owner:
@@ -39702,7 +39800,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: *ref_45
+                      example: *ref_46
                     enabled:
                       type: boolean
                       description: >-
@@ -39862,7 +39960,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: *ref_45
+                      example: *ref_46
                     enabled:
                       type: boolean
                       description: >-
@@ -40022,7 +40120,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: *ref_45
+                      example: *ref_46
                     enabled:
                       type: boolean
                       description: >-
@@ -40432,7 +40530,7 @@ components:
                       description: >-
                         Labels assigned to the Feature Flag for categorizing and
                         filtering.
-                      example: *ref_45
+                      example: *ref_46
                     enabled:
                       type: boolean
                       description: >-
@@ -40528,7 +40626,7 @@ components:
                               items:
                                 type: string
                               description: The previous tags of the flag.
-                              example: *ref_46
+                              example: *ref_47
                             owner:
                               description: >-
                                 The previous owner of the flag, or `null` if it
@@ -41533,7 +41631,7 @@ components:
                       description: >-
                         Object containing [metadata](/authkit/metadata)
                         key/value pairs associated with the Organization.
-                      example: &ref_47
+                      example: &ref_48
                         tier: diamond
                       propertyNames:
                         maxLength: 40
@@ -41683,7 +41781,7 @@ components:
                       description: >-
                         Object containing [metadata](/authkit/metadata)
                         key/value pairs associated with the Organization.
-                      example: *ref_47
+                      example: *ref_48
                       propertyNames:
                         maxLength: 40
                       maxProperties: 50
@@ -42510,7 +42608,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted by the role.
-                      example: &ref_48
+                      example: &ref_49
                         - users:read
                         - users:write
                     created_at:
@@ -42594,7 +42692,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted by the role.
-                      example: *ref_48
+                      example: *ref_49
                     created_at:
                       format: date-time
                       type: string
@@ -42676,7 +42774,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted by the role.
-                      example: *ref_48
+                      example: *ref_49
                     created_at:
                       format: date-time
                       type: string
@@ -42813,7 +42911,7 @@ components:
                       description: >-
                         Object containing [metadata](/authkit/metadata)
                         key/value pairs associated with the Organization.
-                      example: *ref_47
+                      example: *ref_48
                       propertyNames:
                         maxLength: 40
                       maxProperties: 50
@@ -44104,7 +44202,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted by the role.
-                      example: &ref_49
+                      example: &ref_50
                         - users:read
                         - users:write
                     created_at:
@@ -44170,7 +44268,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted by the role.
-                      example: *ref_49
+                      example: *ref_50
                     created_at:
                       format: date-time
                       type: string
@@ -44234,7 +44332,7 @@ components:
                       items:
                         type: string
                       description: The permissions granted by the role.
-                      example: *ref_49
+                      example: *ref_50
                     created_at:
                       format: date-time
                       type: string
@@ -45436,7 +45534,7 @@ components:
                 - data
                 - created_at
                 - object
-      example: *ref_50
+      example: *ref_51
       description: An event emitted by WorkOS.
     EventList:
       type: object
@@ -45471,7 +45569,7 @@ components:
       example:
         object: list
         data:
-          - *ref_50
+          - *ref_51
         list_metadata:
           after: event_01EHZNVPK3SFK441A1RGBFSHRT
     JwtTemplate:
@@ -47100,8 +47198,8 @@ components:
         - state
     AuthMethodMismatchError:
       type: object
-      properties: *ref_51
-      required: *ref_52
+      properties: *ref_52
+      required: *ref_53
     DataIntegrationAccessTokenResponse:
       oneOf:
         - type: object
@@ -47184,8 +47282,8 @@ components:
             - error
     AccountSelectionRequiredError:
       type: object
-      properties: *ref_53
-      required: *ref_54
+      properties: *ref_54
+      required: *ref_55
     DataIntegrationVendedCredential:
       discriminator:
         propertyName: auth_method
@@ -47252,7 +47350,7 @@ components:
                 each `client_credentials` mint. A field a later OAuth refresh
                 omits keeps its stored value. Present for `oauth` and
                 `client_credentials` credentials; absent for `api_key`.
-              example: &ref_56
+              example: &ref_57
                 instance_url: https://acme.my.salesforce.com
             config:
               type: object
@@ -47268,7 +47366,7 @@ components:
                 integration or organization pins require reconnecting or
                 explicitly rebinding the connection. Defaults are live and can
                 differ from a cached token's audience until refresh or re-mint.
-              example: &ref_55
+              example: &ref_56
                 account: myorg-myaccount
           required:
             - object
@@ -47314,7 +47412,7 @@ components:
                 integration or organization pins require reconnecting or
                 explicitly rebinding the connection. Defaults are live and can
                 differ from a cached token's audience until refresh or re-mint.
-              example: *ref_55
+              example: *ref_56
           required:
             - object
             - auth_method
@@ -47378,7 +47476,7 @@ components:
                 each `client_credentials` mint. A field a later OAuth refresh
                 omits keeps its stored value. Present for `oauth` and
                 `client_credentials` credentials; absent for `api_key`.
-              example: *ref_56
+              example: *ref_57
             config:
               type: object
               additionalProperties:
@@ -47393,7 +47491,7 @@ components:
                 integration or organization pins require reconnecting or
                 explicitly rebinding the connection. Defaults are live and can
                 differ from a cached token's audience until refresh or re-mint.
-              example: *ref_55
+              example: *ref_56
           required:
             - object
             - auth_method
@@ -47563,7 +47661,7 @@ components:
                 deprecated: true
                 description: Use updated_at instead.
               connected_account:
-                example: &ref_59
+                example: &ref_60
                   object: connected_account
                   id: data_installation_01EHZNVPK3SFK441A1RGBFSHRT
                   connection_role: compatibility
@@ -47652,7 +47750,7 @@ components:
                         items:
                           type: string
                         description: The OAuth scopes granted for this connection.
-                        example: &ref_57
+                        example: &ref_58
                           - repo
                           - user:email
                       auth_method:
@@ -47702,7 +47800,7 @@ components:
                           `installation` scope, excluding secret and undeclared
                           fields. Returned for every authentication method;
                           empty when no stored values can be disclosed.
-                        example: &ref_58
+                        example: &ref_59
                           instance_url: https://example.my.salesforce.com
                       state:
                         type: string
@@ -47887,7 +47985,7 @@ components:
                       items:
                         type: string
                       description: The OAuth scopes granted for this connection.
-                      example: *ref_57
+                      example: *ref_58
                     auth_method:
                       type: string
                       enum:
@@ -47934,7 +48032,7 @@ components:
                         `installation` scope, excluding secret and undeclared
                         fields. Returned for every authentication method; empty
                         when no stored values can be disclosed.
-                      example: *ref_58
+                      example: *ref_59
                     state:
                       type: string
                       enum:
@@ -48052,7 +48150,7 @@ components:
                     - organizationId
                     - createdAt
                     - updatedAt
-                  example: *ref_59
+                  example: *ref_60
                 description: >-
                   The user's connected accounts for this provider in the
                   requested ownership context. This contains only the
