@@ -476,7 +476,7 @@ test('real diff fixture maps to valid post-mount service names', async (t) => {
     'AdminPortal', 'ApiKeys', 'AuditLogs', 'Authorization', 'ClientApi', 'Connect',
     'DirectorySync', 'Events', 'FeatureFlags', 'Groups', 'MultiFactorAuth',
     'OrganizationDomains', 'OrganizationMembership', 'Organizations', 'Pipes',
-    'PipesProvider', 'Radar', 'SSO', 'UserManagement', 'Vault', 'Webhooks', 'Widgets',
+    'Radar', 'SSO', 'UserManagement', 'Vault', 'Webhooks', 'Widgets',
   ]);
 
   const report = JSON.parse(readFileSync(new URL('./fixtures/diff-report.json', import.meta.url), 'utf8'));
@@ -498,10 +498,21 @@ test('real diff fixture maps to valid post-mount service names', async (t) => {
   // Additive service/operation additions, correctly remapped.
   assert.equal(map.Authorization, false);
   assert.equal(map.ClientApi, false); // Client → ClientApi
-  assert.equal(map.PipesProvider, false);
+  assert.equal(map.Pipes, false); // PipesProvider → Pipes
 
   // Sorted, no duplicates.
   const names = manifest.changedServices.map((s) => s.service);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
   assert.equal(names.length, new Set(names).size);
+});
+
+test('removing the provider tag stages Pipes for SDK generation', async () => {
+  const { mountRules } = await import('../../src/policy/mount-rules.ts');
+  const report = {
+    changes: [
+      { kind: 'service-removed', name: 'PipesProvider', classification: 'breaking' },
+    ],
+  };
+  const { manifest } = buildSpecChanges({ report, mountRules });
+  assert.deepEqual(manifest.changedServices.map(({ service }) => service), ['Pipes']);
 });

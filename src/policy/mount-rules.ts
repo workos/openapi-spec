@@ -79,6 +79,7 @@ export const mountRules: Record<string, string> = {
   // Pipes / Data Providers -> Pipes
   DataIntegrations: 'Pipes',
   OrganizationsDataProviders: 'Pipes',
+  PipesProvider: 'Pipes',
   UserManagementDataProviders: 'Pipes',
 
   // User Management MFA -> MultiFactorAuth
