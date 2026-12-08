@@ -48,7 +48,7 @@ npm run sdk:generate -- --lang kotlin --output ~/workos/workos-kotlin --baseline
 # without client_secret (publicClientOmitFields in oagen.config.ts). Their
 # manifests record the mode, so every run against them needs --public-client;
 # .github/sdk-matrix.json sets public_client: true for them and the workflows
-# forward it. A language without an oagen extractor sets compat: false there.
+# forward it. A language without an oagen extractor sets skip_compat: true there.
 npm run sdk:generate -- --lang android --output ~/workos/sdks/backend/workos-android --public-client
 npm run sdk:generate -- --lang ios --output ~/workos/sdks/backend/workos-ios --public-client
 

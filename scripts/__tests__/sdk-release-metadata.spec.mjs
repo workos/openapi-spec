@@ -17,6 +17,7 @@ import {
   renderChangelogMarkdown,
   scopesForServices,
   tagDocUrlsFromSpec,
+  factsHeldBySdk,
 } from '../sdk-release-metadata.mjs';
 
 // factsFromDiff only reaches indexes.symbolScopes (scope resolution) for the
@@ -1315,4 +1316,50 @@ test('CLI --spec gives a new tag its docs link and passes --strict-scopes', () =
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// A public-client SDK holds a slice of the spec. The spec diff covers all of
+// it, so the facts are limited to what the regenerated manifest records.
+test('factsHeldBySdk keeps the facts a public-client SDK holds and drops the rest', () => {
+  const indexes = buildIndexes([
+    null,
+    {
+      services: [
+        { name: 'SSO', operations: [{ name: 'getProfile', httpMethod: 'get', path: '/sso/profile' }] },
+        { name: 'Organizations', operations: [{ name: 'create', httpMethod: 'post', path: '/organizations' }] },
+      ],
+      models: [],
+      enums: [],
+    },
+  ]);
+  const manifest = {
+    version: 2,
+    publicClient: true,
+    operations: { 'GET /sso/profile': { sdkMethod: 'getProfile', service: 'sso' } },
+    files: ['Sources/WorkOS/Models/Profile.swift', 'Sources/WorkOS/Models/MFAFactor.swift', 'Sources/WorkOS/Models/AuthenticateRequestPublicClient.swift'],
+  };
+  const facts = [
+    { kind: 'operation-modified', symbols: ['SSO', 'getProfile'] },
+    { kind: 'operation-modified', symbols: ['Organizations', 'create'] },
+    { kind: 'param-default-changed', symbols: ['Organizations', 'create', 'limit'] },
+    { kind: 'service-modified', symbols: ['SSO'] },
+    { kind: 'service-added', symbols: ['Vault'] },
+    { kind: 'model-modified', symbols: ['Profile'], modelName: 'Profile' },
+    { kind: 'field-added', symbols: ['MfaFactor', 'qr_code'], modelName: 'MfaFactor' },
+    { kind: 'field-removed', symbols: ['AuthenticateRequest', 'client_secret'], modelName: 'AuthenticateRequest' },
+    { kind: 'model-removed', symbols: ['Organization'] },
+    { kind: 'enum-added', symbols: ['DirectoryState'] },
+    { kind: 'webhook-added', symbols: ['dsync.activated'] },
+  ];
+
+  assert.deepEqual(
+    factsHeldBySdk(facts, manifest, indexes).map((fact) => fact.symbols.join('.')),
+    ['SSO.getProfile', 'SSO', 'Profile', 'MfaFactor.qr_code', 'AuthenticateRequest.client_secret'],
+  );
+});
+
+test('factsHeldBySdk leaves a full-mode manifest, or none, unchanged', () => {
+  const facts = [{ kind: 'model-removed', symbols: ['Organization'] }];
+  assert.equal(factsHeldBySdk(facts, { version: 2, operations: {}, files: [] }, EMPTY_INDEXES), facts);
+  assert.equal(factsHeldBySdk(facts, null, EMPTY_INDEXES), facts);
 });

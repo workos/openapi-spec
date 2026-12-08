@@ -155,9 +155,10 @@ jobs:
           sdk-path: ${{ env.SDK_CHECKOUT_PATH }}
 
       # The compat steps need an `oagen compat-extract` extractor for the
-      # language; sdk-matrix.json sets `compat: false` where there is none.
+      # language; sdk-matrix.json sets `skip_compat: true` where there is none
+      # (a positive flag: an absent key reads as null, which equals false).
       - name: Extract baseline SDK snapshot
-        if: matrix.compat != false
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -209,7 +210,7 @@ jobs:
               > "$GITHUB_WORKSPACE/openapi-spec/.oagen/${{ matrix.language }}/sdk-code.diff" || true
 
       - name: Extract candidate SDK snapshot
-        if: matrix.compat != false
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -220,7 +221,7 @@ jobs:
 
       - name: SDK compat diff
         id: compat-diff
-        if: matrix.compat != false
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: npm run sdk:compat-diff -- --lang ${{ matrix.language }}

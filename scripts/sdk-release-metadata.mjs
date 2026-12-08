@@ -135,6 +135,9 @@ Inputs:
                          entry when the spec diff does not already report it:
                          a service staged for the first time whose operations
                          reached the spec before the diff window opened.
+                         When the regenerated manifest records a public-client
+                         SDK (publicClient: true), spec changes to operations,
+                         models and enums the SDK does not hold are left out.
   --services <csv>       Optional comma-separated post-mount service names (the
                          batch's staged scope). Restricts entries to those
                          services' scopes so the title/notes describe only what
@@ -1614,6 +1617,68 @@ export function factsFromSdkManifest(manifestBefore, manifestAfter, specFacts, i
   return facts;
 }
 
+// Facts a public-client SDK can carry. The spec diff covers the whole spec,
+// but `oagen generate --public-client` writes only the operations marked
+// x-public-client and the models and enums they reach, and the regenerated
+// manifest records that surface (`publicClient: true`, `operations` by route,
+// `files` by path). A change to an operation the SDK never generated must not
+// reach its changelog or decide its version bump.
+//
+// A fact on an operation (operation-*, response, request body, errors,
+// parameters) is kept when its route is held. A fact on a service is kept
+// when a held route belongs to that service. A fact on a model, an enum or a
+// field is kept when the SDK writes a file of that name, compared without case
+// because the emitters restyle acronyms per language (`MFA` → `Mfa`), or the
+// `<Name>PublicClient` copy the narrowing makes of a shared request model.
+// A fact whose operation or symbol cannot be resolved is kept, so an unknown
+// shape never silences a real change. Every other kind (webhooks, callbacks)
+// is outside a public client's surface and is dropped. A full-mode manifest,
+// or none, returns the facts unchanged.
+export function factsHeldBySdk(facts, manifestAfter, indexes) {
+  if (manifestAfter?.publicClient !== true) return facts;
+  const heldRoutes = manifestRoutes(manifestAfter);
+  const heldServices = new Set();
+  for (const route of heldRoutes) {
+    const owner = indexes?.operationByRoute?.get(route);
+    if (owner?.serviceName) heldServices.add(owner.serviceName);
+  }
+  const heldFiles = new Set(
+    (manifestAfter.files ?? []).map((file) =>
+      String(file)
+        .split('/')
+        .pop()
+        .replace(/\.[^.]+$/, '')
+        .toLowerCase(),
+    ),
+  );
+  const holdsSymbol = (name) => {
+    if (!name || heldFiles.size === 0) return true;
+    const lower = String(name).toLowerCase();
+    return heldFiles.has(lower) || heldFiles.has(`${lower}publicclient`);
+  };
+
+  return facts.filter((fact) => {
+    const kind = String(fact.kind ?? '');
+    const [first, second] = fact.symbols ?? [];
+    const operation = second ? indexes?.operationByKey?.get(`${first}.${second}`) : null;
+    if (operation) {
+      if (!operation.httpMethod || !operation.path) return true;
+      return heldRoutes.has(routeIdentity(operation.httpMethod, operation.path));
+    }
+    if (kind.startsWith('operation-') || kind.startsWith('param-') || kind.endsWith('-changed')) {
+      // An operation fact whose operation neither IR names: keep it.
+      if (!kind.startsWith('model-') && !kind.startsWith('field-') && !kind.startsWith('enum-')) return true;
+    }
+    if (kind.startsWith('service-')) {
+      return heldServices.size === 0 || heldServices.has(first);
+    }
+    if (kind.startsWith('model-') || kind.startsWith('field-') || kind.startsWith('enum-')) {
+      return holdsSymbol(fact.modelName ?? first);
+    }
+    return false;
+  });
+}
+
 export function groupFacts(facts) {
   const groups = new Map();
   for (const fact of facts) {
@@ -1893,11 +1958,13 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 
     const tagDocUrls = readTagDocUrls(args.spec ?? args._specPath);
     const indexes = buildIndexes([oldIr, newIr], { resolvedOperations, tagDocUrls });
-    const specFacts = factsFromDiff(diffReport, indexes);
+    const manifestAfter = readJson(args['sdk-manifest-after'], null);
+    // A public-client SDK holds a slice of the spec; the diff covers all of it.
+    const specFacts = factsHeldBySdk(factsFromDiff(diffReport, indexes), manifestAfter, indexes);
     const compatFacts = factsFromCompat(compatReport, specFacts, indexes);
     const manifestFacts = factsFromSdkManifest(
       readJson(args['sdk-manifest-before'], null),
-      readJson(args['sdk-manifest-after'], null),
+      manifestAfter,
       specFacts,
       indexes,
     );

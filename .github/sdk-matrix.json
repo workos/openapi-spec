@@ -3,7 +3,7 @@
     "language": "android",
     "sdk_repo": "workos/workos-android",
     "public_client": true,
-    "compat": false
+    "skip_compat": true
   },
   {
     "language": "dotnet",

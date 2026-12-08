@@ -107,10 +107,12 @@ jobs:
           sdk-path: ${{ env.SDK_CHECKOUT_PATH }}
 
       # The compat steps need an `oagen compat-extract` extractor for the
-      # language. sdk-matrix.json sets `compat: false` where there is none
-      # (android), and the SDK's own CI below is the only check for it.
+      # language. sdk-matrix.json sets `skip_compat: true` where there is none
+      # (android), and the SDK's own CI below is the only check for it. The
+      # flag is positive on purpose: an absent key reads as null, and an
+      # expression such as `matrix.compat != false` is false for null too.
       - name: Extract baseline snapshot
-        if: matrix.compat != false
+        if: ${{ !matrix.skip_compat }}
         working-directory: openapi-spec
         run: |
           npm run sdk:compat-extract -- \
@@ -160,7 +162,7 @@ jobs:
               > "$GITHUB_WORKSPACE/openapi-spec/.oagen/${{ matrix.language }}/sdk-code.diff" || true
 
       - name: Extract candidate snapshot
-        if: matrix.compat != false
+        if: ${{ !matrix.skip_compat }}
         working-directory: openapi-spec
         run: |
           npm run sdk:compat-extract -- \
@@ -178,7 +180,7 @@ jobs:
 
       - name: Compat diff
         id: compat-diff
-        if: matrix.compat != false
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: npm run sdk:compat-diff -- --lang ${{ matrix.language }}
