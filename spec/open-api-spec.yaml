@@ -35831,6 +35831,15 @@ components:
                         only when `signature_verified` is `true`, and is `null`
                         when the token could not be read.
                       example: https://example.okta.com
+                    unverified_email:
+                      type:
+                        - string
+                        - 'null'
+                      description: >-
+                        The email address the presented token names. WorkOS has
+                        not verified it, and it is `null` when the token could
+                        not be read or names no email address.
+                      example: user@example.com
                     unverified_email_domain:
                       type:
                         - string
