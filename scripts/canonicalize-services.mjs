@@ -15,6 +15,11 @@
  * oagen has never heard of (a genuine typo), passes through unchanged — so real
  * unknown-service typos still fail loudly at generation.
  *
+ * `oagen resolve` reports only the tags of the current spec. A caller can still
+ * send a tag that a spec update removed (`PipesProvider`, after its operations
+ * moved to the `pipes` tag). The mount rule for that tag stays in
+ * `src/policy/mount-rules.ts`, and that rule gives the post-mount service.
+ *
  * A selection that names EVERY post-mount service prints an empty list, so the
  * caller falls through to full (unscoped) generation. `oagen generate --services`
  * deliberately disables pruning so unselected services' files survive — but when
@@ -30,6 +35,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { resolveMountTarget } from "@workos/oagen";
 
 /**
  * Index `oagen resolve` output into the two facts canonicalization needs.
@@ -67,13 +73,16 @@ export function buildServiceIndex(operations) {
  *   - already a valid post-mount service → kept as-is
  *   - a pure pre-mount tag (never itself a post-mount target) → replaced by the
  *     post-mount service(s) its operations land on
+ *   - a tag that the spec no longer has, with a mount rule that gives a
+ *     post-mount service → replaced by that service (see `retiredTarget`)
  *   - anything oagen has never seen → passed through unchanged, so genuine
  *     typos still fail loudly at `oagen generate`
  * @param {string[]} services
  * @param {{ postMount: Set<string>, targetsByTag: Map<string, string[]> }} index
+ * @param {Record<string, string>} [mountRules]
  * @returns {string[]}
  */
-export function canonicalizeServices(services, index) {
+export function canonicalizeServices(services, index, mountRules = {}) {
   const seen = new Set();
   const out = [];
   const add = (name) => {
@@ -89,10 +98,67 @@ export function canonicalizeServices(services, index) {
     } else if (index.targetsByTag.has(name)) {
       for (const target of index.targetsByTag.get(name)) add(target);
     } else {
-      add(name);
+      add(retiredTarget(name, index, mountRules) ?? name);
     }
   }
   return out;
+}
+
+/**
+ * The post-mount service for a tag that the spec no longer has.
+ *
+ * The index holds only the tags of the current spec. Stored data (the rows of
+ * a dashboard, an old dispatch) can still carry a tag that a spec update
+ * removed. The mount rule for that tag stays in `mountRules`. The lookup is
+ * `resolveMountTarget` from oagen, thus an exact key and a wildcard key have
+ * the same precedence as in `oagen generate`.
+ *
+ * Returns null when no rule matches the name, or when the rule target is not a
+ * post-mount service. The caller then keeps the name, and `oagen generate`
+ * rejects it.
+ * @param {string} name
+ * @param {{ postMount: Set<string> }} index
+ * @param {Record<string, string>} mountRules
+ * @returns {string | null}
+ */
+function retiredTarget(name, index, mountRules) {
+  const target = resolveMountTarget(name, mountRules);
+  return target !== name && index.postMount.has(target) ? target : null;
+}
+
+/**
+ * Aliases for the tags that the spec no longer has: tag → post-mount service.
+ *
+ * `serviceAliases` in `@workos/openapi-spec/services` comes from the tags of
+ * the current spec. A consumer that keeps old service names also needs an
+ * alias for a removed tag. Each exact `mountRules` key that has no operation
+ * in the spec gives one alias, when its target is a post-mount service.
+ *
+ * A wildcard key (`Agents*`) gives no alias, because a map cannot hold a
+ * pattern.
+ * @param {{ postMount: Set<string>, targetsByTag: Map<string, string[]> }} index
+ * @param {Record<string, string>} [mountRules]
+ * @returns {Record<string, string>}
+ */
+export function retiredServiceAliases(index, mountRules = {}) {
+  const aliases = {};
+  for (const key of Object.keys(mountRules).sort((a, b) => a.localeCompare(b))) {
+    if (key.endsWith("*")) continue;
+    if (index.postMount.has(key) || index.targetsByTag.has(key)) continue;
+    const target = retiredTarget(key, index, mountRules);
+    if (target) aliases[key] = target;
+  }
+  return aliases;
+}
+
+/**
+ * Load `mountRules` from the policy source. Node.js 24 reads the TypeScript
+ * file directly, thus the caller does not need `npm run build:policy`.
+ * @returns {Promise<Record<string, string>>}
+ */
+export async function loadMountRules() {
+  const mod = await import(new URL("../src/policy/mount-rules.ts", import.meta.url));
+  return mod.mountRules ?? {};
 }
 
 /**
@@ -130,7 +196,7 @@ function resolveOperations(spec) {
   return ops;
 }
 
-function main(argv) {
+async function main(argv) {
   let spec = "spec/open-api-spec.yaml";
   let servicesCsv = "";
   for (let i = 2; i < argv.length; i++) {
@@ -144,9 +210,21 @@ function main(argv) {
     return;
   }
 
+  // Without the mount rules, a removed tag stays in the list as before and
+  // `oagen generate` rejects it. Each tag of the current spec still resolves.
+  let mountRules = {};
+  try {
+    mountRules = await loadMountRules();
+  } catch (err) {
+    process.stderr.write(
+      `canonicalize-services: could not load the mount rules (${err.message}); ` +
+        "a tag that the spec no longer has stays in the list\n",
+    );
+  }
+
   try {
     const index = buildServiceIndex(resolveOperations(spec));
-    const canonical = canonicalizeServices(input, index);
+    const canonical = canonicalizeServices(input, index, mountRules);
     if (coversAllServices(canonical, index)) {
       process.stderr.write(
         `canonicalize-services: selection covers all ${index.postMount.size} services; ` +
@@ -168,5 +246,5 @@ function main(argv) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main(process.argv);
+  await main(process.argv);
 }

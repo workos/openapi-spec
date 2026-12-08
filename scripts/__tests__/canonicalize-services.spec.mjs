@@ -4,7 +4,9 @@ import {
   buildServiceIndex,
   canonicalizeServices,
   coversAllServices,
+  loadMountRules,
   parseCsv,
+  retiredServiceAliases,
 } from "../canonicalize-services.mjs";
 
 // Mirror of a slice of `oagen resolve --format json` output. Note `Organizations`:
@@ -124,4 +126,82 @@ test("a pre-mount tag folded onto a listed service still yields full coverage af
     index,
   );
   assert.equal(coversAllServices(canonical, index), true);
+});
+
+// A spec update moved the `pipes.provider` operations to the `pipes` tag and
+// removed the tag. No operation resolves to `PipesProvider` now, but the mount
+// rule stays. A dashboard that stored the name before the update still sends it.
+const RETIRED_TAG_OPERATIONS = [
+  { service: "DataIntegrations", mountOn: "Pipes", path: "/data-integrations" },
+  { service: "UserManagement", mountOn: null, path: "/user_management/users" },
+  { service: "Vault", path: "/vault/objects" },
+];
+const MOUNT_RULES = {
+  DataIntegrations: "Pipes",
+  PipesProvider: "Pipes",
+  "UserManagement*": "UserManagement",
+  // The target of this rule is not a post-mount service of the spec above.
+  FeatureFlagsTargetTypes: "FlagTargetTypes",
+};
+
+test("canonicalizeServices folds a tag that the spec no longer has onto its mount rule target", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  assert.equal(index.targetsByTag.has("PipesProvider"), false);
+  assert.deepEqual(canonicalizeServices(["PipesProvider"], index, MOUNT_RULES), ["Pipes"]);
+});
+
+test("canonicalizeServices folds a removed tag that only a wildcard mount rule matches", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  assert.deepEqual(
+    canonicalizeServices(["UserManagementInvitations"], index, MOUNT_RULES),
+    ["UserManagement"],
+  );
+});
+
+test("a selection of every service plus a removed tag still gives full coverage", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  // The dispatch that failed: each post-mount service and `PipesProvider`.
+  const canonical = canonicalizeServices(
+    ["Pipes", "PipesProvider", "UserManagement", "Vault"],
+    index,
+    MOUNT_RULES,
+  );
+  assert.deepEqual(canonical, ["Pipes", "UserManagement", "Vault"]);
+  assert.equal(coversAllServices(canonical, index), true);
+});
+
+test("canonicalizeServices keeps a removed tag when its rule target is not a post-mount service", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  assert.deepEqual(
+    canonicalizeServices(["FeatureFlagsTargetTypes"], index, MOUNT_RULES),
+    ["FeatureFlagsTargetTypes"],
+  );
+});
+
+test("canonicalizeServices keeps a name that no mount rule matches (typos still fail loudly)", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  assert.deepEqual(
+    canonicalizeServices(["Pipse", "UserManagment", "Vault"], index, MOUNT_RULES),
+    ["Pipse", "UserManagment", "Vault"],
+  );
+});
+
+test("canonicalizeServices keeps a removed tag when the caller gives no mount rules", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  assert.deepEqual(canonicalizeServices(["PipesProvider"], index), ["PipesProvider"]);
+});
+
+test("retiredServiceAliases gives an alias for each exact rule key that the spec no longer has", () => {
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  // `DataIntegrations` is a tag of the spec, thus the spec gives its alias.
+  // A wildcard key and a rule with an unknown target give no alias.
+  assert.deepEqual(retiredServiceAliases(index, MOUNT_RULES), { PipesProvider: "Pipes" });
+  assert.deepEqual(retiredServiceAliases(index), {});
+});
+
+test("the policy mount rules fold PipesProvider onto Pipes", async () => {
+  const mountRules = await loadMountRules();
+  const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
+  assert.deepEqual(canonicalizeServices(["PipesProvider"], index, mountRules), ["Pipes"]);
+  assert.equal(retiredServiceAliases(index, mountRules).PipesProvider, "Pipes");
 });
