@@ -1,6 +1,6 @@
 {
   "name": "@workos/openapi-spec",
-  "version": "0.116.0",
+  "version": "0.209.0",
   "type": "module",
   "description": "WorkOS OpenAPI specification, TypeScript types, and SDK resolution policy",
   "license": "MIT",
@@ -52,18 +52,18 @@
     "prepare": "husky"
   },
   "overrides": {
-    "js-yaml": "^5.4.2",
+    "js-yaml": "^5.5.1",
     "lodash": "^4.17.23"
   },
   "devDependencies": {
-    "@types/node": "^26.6.2",
-    "@workos/oagen": "^0.30.2",
-    "@workos/oagen-emitters": "^0.24.16",
-    "diff2html": "^3.4.56",
+    "@types/node": "^26.6.11",
+    "@workos/oagen": "^0.41.0",
+    "@workos/oagen-emitters": "^0.27.0",
+    "diff2html": "^3.8.12",
     "husky": "^9.1.7",
-    "js-yaml": "^5.4.2",
-    "openapi-to-postmanv2": "^6.3.3",
-    "tsdown": "^0.23.0",
+    "js-yaml": "^5.5.1",
+    "openapi-to-postmanv2": "^6.4.6",
+    "tsdown": "^0.23.9",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

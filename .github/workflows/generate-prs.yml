@@ -88,8 +88,8 @@ jobs:
     # path stays on cheap Linux for every language. Previews additionally run the
     # SDK's own script/ci below, which needs the platform the SDK actually
     # targets (ios: swift build imports CryptoKit, Apple-only — no such module on
-    # Linux), so honour sdk-matrix.json's `runner` in dry_run only. macOS runners
-    # bill 10x minutes; validate-sdks.yml always honours `runner` because it only
+    # Linux), so honor sdk-matrix.json's `runner` in dry_run only. macOS runners
+    # bill 10x minutes; validate-sdks.yml always honors `runner` because it only
     # exists to run that CI.
     runs-on: ${{ (inputs.dry_run && matrix.runner) || 'ubuntu-latest' }}
     strategy:
@@ -119,7 +119,10 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           path: openapi-spec
-          fetch-depth: 50
+          # Full history: "Export previous spec snapshot" looks up the commit
+          # each SDK was last generated from, which can be any number of spec
+          # syncs (and their release commits) back.
+          fetch-depth: 0
 
       - name: Checkout live SDK
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -151,7 +154,11 @@ jobs:
           language: ${{ matrix.language }}
           sdk-path: ${{ env.SDK_CHECKOUT_PATH }}
 
+      # The compat steps need an `oagen compat-extract` extractor for the
+      # language; sdk-matrix.json sets `skip_compat: true` where there is none
+      # (a positive flag: an absent key reads as null, which equals false).
       - name: Extract baseline SDK snapshot
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -163,6 +170,16 @@ jobs:
         working-directory: openapi-spec
         env:
           SERVICES_INPUT: ${{ inputs.services }}
+          # Set per language in sdk-matrix.json while a repair release must
+          # honor the last compatible tag's signatures: sdk-generate.sh overlays
+          # that tag onto the SDK's HEAD surface where HEAD regressed from it,
+          # or, with baseline_mode "restore", wherever the tag has the method.
+          BASELINE_REF: ${{ matrix.baseline_ref || '' }}
+          BASELINE_MODE: ${{ matrix.baseline_mode || '' }}
+          # `public_client: true` in sdk-matrix.json: the SDK holds only the
+          # operations marked x-public-client (the mobile SDKs). Its manifest
+          # records the mode, and a full-mode run refuses to write over it.
+          PUBLIC_CLIENT: ${{ matrix.public_client && 'true' || '' }}
         run: |
           # Strip any spaces from the CSV so "Vault, SSO" threads as a single
           # quoted --services value instead of word-splitting into a bogus "SSO"
@@ -171,7 +188,10 @@ jobs:
           npm run sdk:generate -- \
             --lang ${{ matrix.language }} \
             --output "$GITHUB_WORKSPACE/${{ env.SDK_CHECKOUT_PATH }}" \
-            ${SERVICES:+--services "$SERVICES"}
+            ${SERVICES:+--services "$SERVICES"} \
+            ${BASELINE_REF:+--baseline-ref "$BASELINE_REF"} \
+            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"} \
+            ${PUBLIC_CLIENT:+--public-client}
 
       # Preview only: capture the generated changes as a unified diff so
       # preview_diff_report can render them (mirrors validate-sdks.yml's capture).
@@ -190,6 +210,7 @@ jobs:
               > "$GITHUB_WORKSPACE/openapi-spec/.oagen/${{ matrix.language }}/sdk-code.diff" || true
 
       - name: Extract candidate SDK snapshot
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -200,6 +221,7 @@ jobs:
 
       - name: SDK compat diff
         id: compat-diff
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: npm run sdk:compat-diff -- --lang ${{ matrix.language }}
@@ -208,7 +230,13 @@ jobs:
         id: prev-spec
         working-directory: openapi-spec
         run: |
-          PREV_COMMIT=$(git log --skip=1 -1 --format=%H -- spec/open-api-spec.yaml)
+          # Diff from the spec this SDK was last generated from (its committed
+          # .last-synced-sha), not from the spec commit just before HEAD: a
+          # batch regenerates everything the SDK is behind on, so the changelog
+          # and PR title have to describe that whole window. Falls back to the
+          # previous spec commit, with a warning, when the SDK has no marker.
+          PREV_COMMIT=$(node scripts/resolve-spec-baseline.mjs \
+            --sdk-dir "$GITHUB_WORKSPACE/${{ env.SDK_CHECKOUT_PATH }}")
           if [ -z "$PREV_COMMIT" ]; then
             echo "No previous spec commit found"
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -265,6 +293,14 @@ jobs:
           git add -A
           git diff --cached --name-only > /tmp/sdk-changed-files.txt
 
+          # The operations the SDK held before this run, to compare with the
+          # regenerated manifest. The spec diff opens at the SDK-wide
+          # .last-synced-sha, so a service staged for the first time whose
+          # operations landed before that marker has no spec change to announce
+          # it; the operations the SDK gained do.
+          git show HEAD:.oagen-manifest.json > /tmp/sdk-manifest-before.json 2>/dev/null \
+            || echo '{}' > /tmp/sdk-manifest-before.json
+
           # Pass the structured oagen diff as the release-note source of truth.
           SPEC_DIFF="{}"
           BEHAVIOR_CHANGES="[]"
@@ -273,19 +309,39 @@ jobs:
             # Behavior changes (e.g. removed query-param defaults) are emitted as
             # a separate top-level array by oagen. They are mechanically
             # rendered below as feat(scope)!: change default lines so they don't
-            # depend on prose inference from the raw SDK diff.
-            BEHAVIOR_CHANGES=$(echo "$SPEC_DIFF" | jq -c '.behaviorChanges // []')
+            # depend on prose inference from the raw SDK diff. The array also
+            # carries deprecation, security and extension changes, which have
+            # no serviceName/paramName to render and are already reported from
+            # `changes`, so keep only the default flips.
+            BEHAVIOR_CHANGES=$(echo "$SPEC_DIFF" | jq -c '[(.behaviorChanges // [])[] | select(.kind == "param-default-changed")]')
 
             (
               cd "$GITHUB_WORKSPACE/openapi-spec"
               npx oagen parse --spec /tmp/previous-open-api-spec.yaml > /tmp/previous-ir.json
               npx oagen parse --spec spec/open-api-spec.yaml > /tmp/current-ir.json
+              # Policy-resolved (post-mount) service + method names, so SDK
+              # param types the emitters name from them (`ListEventsParams`
+              # from `Events.list_events`) resolve to a scope instead of the
+              # `sdk` fallback. Fails open to the raw-name behavior.
+              npx oagen resolve --spec spec/open-api-spec.yaml --format json > /tmp/resolved-ops.json \
+                || { echo "::warning::oagen resolve failed; classifying without policy-resolved names"; echo '[]' > /tmp/resolved-ops.json; }
             )
           else
             echo '{"changes":[],"behaviorChanges":[],"summary":{}}' > /tmp/diff-report.json
             echo '{"models":[],"enums":[],"services":[]}' > /tmp/previous-ir.json
             echo '{"models":[],"enums":[],"services":[]}' > /tmp/current-ir.json
+            echo '[]' > /tmp/resolved-ops.json
           fi
+
+          # A public-client SDK holds a slice of the spec. Keep only the default
+          # flips on operations its manifests record, the same limit
+          # sdk-release-metadata.mjs applies to the entries (factsHeldBySdk).
+          # A full-surface SDK's list passes through unchanged. Fails open.
+          BEHAVIOR_CHANGES=$(echo "$BEHAVIOR_CHANGES" | node "$GITHUB_WORKSPACE/openapi-spec/scripts/sdk-behavior-changes-held.mjs" \
+            --sdk-manifest-before /tmp/sdk-manifest-before.json \
+            --sdk-manifest-after .oagen-manifest.json \
+            --old-ir /tmp/previous-ir.json \
+            --new-ir /tmp/current-ir.json)
 
           # SDK-shape compat-diff signal. The spec diff only sees operations,
           # fields, params, models — it is blind to SDK-side reshaping like
@@ -359,8 +415,12 @@ jobs:
             --diff-report /tmp/diff-report.json \
             --old-ir /tmp/previous-ir.json \
             --new-ir /tmp/current-ir.json \
+            --resolved-ops /tmp/resolved-ops.json \
             --compat-report "$COMPAT_REPORT_PATH" \
             --changed-files /tmp/sdk-changed-files.txt \
+            --sdk-manifest-before /tmp/sdk-manifest-before.json \
+            --sdk-manifest-after .oagen-manifest.json \
+            --spec "$GITHUB_WORKSPACE/openapi-spec/spec/open-api-spec.yaml" \
             --strict-scopes \
             ${SERVICES:+--services "$SERVICES"} \
             --output /tmp/classify-entries.json
@@ -405,6 +465,10 @@ jobs:
           printf '%s' "${ROLLUP_BANG:-}" > /tmp/classify-rollup-bang.txt
           echo "${ENTRY_COUNT:-0}" > /tmp/classify-entry-count.txt
           echo "${BEHAVIOR_COUNT:-0}" > /tmp/classify-behavior-count.txt
+          # Whether the regenerated SDK is a public client, for the compose step:
+          # it runs at the workspace root, where the manifest is not on disk.
+          jq -r '.publicClient // false' .oagen-manifest.json > /tmp/classify-public-client.txt 2>/dev/null \
+            || echo false > /tmp/classify-public-client.txt
 
       - name: Compose PR metadata
         id: classify
@@ -420,6 +484,7 @@ jobs:
           ROLLUP_BANG=$(cat /tmp/classify-rollup-bang.txt)
           ENTRY_COUNT=$(cat /tmp/classify-entry-count.txt)
           BEHAVIOR_COUNT=$(cat /tmp/classify-behavior-count.txt)
+          PUBLIC_CLIENT_SDK=$(cat /tmp/classify-public-client.txt 2>/dev/null || echo false)
 
           # ── Compose final output (behavior changes + deterministic entries) ─
           # Behavior changes (e.g. `feat(authorization)!: change default for
@@ -467,6 +532,19 @@ jobs:
           if [ -z "$ROLLUP_TYPE" ]; then
             BREAKING='${{ steps.diff-report.outputs.breaking }}'
             ADDED='${{ steps.diff-report.outputs.added }}'
+            # The counts cover the whole spec. A public-client SDK holds a
+            # slice of it, and every change inside that slice yields a
+            # classified entry above, so an empty entry list means the slice
+            # is unchanged: the counts describe other SDKs' changes and must
+            # not pick this one's release type. Say when they are non-zero,
+            # so a diff kind the classifier does not read is still noticed.
+            if [ "$PUBLIC_CLIENT_SDK" = "true" ]; then
+              if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null || [ "${ADDED:-0}" -gt 0 ] 2>/dev/null; then
+                echo "::warning::No classified release entries for this public-client SDK, while oagen diff reports ${BREAKING:-0} breaking and ${ADDED:-0} added change(s) in the whole spec. Those sit outside the SDK's surface, or are of a kind factsFromDiff does not read. Releasing as fix; verify before merge."
+              fi
+              BREAKING=0
+              ADDED=0
+            fi
             if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null; then
               # Reaching this branch means the metadata script classified zero
               # entries, yet oagen diff still reports breaking changes — i.e. a

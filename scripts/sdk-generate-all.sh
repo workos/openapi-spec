@@ -34,6 +34,14 @@ FAILED=()
 
 LANGUAGES=$(npm --prefix "$REPO_ROOT" run sdk:languages --silent 2>/dev/null)
 
+# The languages whose matrix entry sets `public_client: true` (the mobile SDKs).
+# Their checkouts hold a public-client manifest, which a full-mode run refuses
+# to write over, so every run against them must pass --public-client.
+PUBLIC_CLIENT_LANGUAGES=$(node -e '
+  const matrix = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  console.log(matrix.filter((entry) => entry.public_client).map((entry) => entry.language).join(" "));
+' "$REPO_ROOT/.github/sdk-matrix.json" 2>/dev/null)
+
 for lang in $LANGUAGES; do
   OUTPUT="$PARENT_DIR/workos-$lang"
   echo ""
@@ -41,7 +49,12 @@ for lang in $LANGUAGES; do
   echo "Generating SDK: $lang -> $OUTPUT"
   echo "========================================"
 
-  if ! npm --prefix "$REPO_ROOT" run sdk:generate -- --lang "$lang" --output "$OUTPUT"; then
+  GENERATE_ARGS=(--lang "$lang" --output "$OUTPUT")
+  case " $PUBLIC_CLIENT_LANGUAGES " in
+    *" $lang "*) GENERATE_ARGS+=(--public-client) ;;
+  esac
+
+  if ! npm --prefix "$REPO_ROOT" run sdk:generate -- "${GENERATE_ARGS[@]}"; then
     echo "[FAIL] Generation failed for: $lang"
     FAILED+=("$lang (generation failed)")
     continue

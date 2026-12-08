@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -23,6 +23,34 @@ test('organization and user data providers mount onto Pipes using the real polic
       assert.equal(operation.mountOn, 'Pipes', `${operation.method} ${operation.path}`);
     }
   }
+});
+
+test('retagging provider configurations keeps the Pipes SDK operations together', (t) => {
+  const spec = 'spec/open-api-spec.yaml';
+  const temp = mkdtempSync(join(tmpdir(), 'openapi-pipes-retag-'));
+  t.after(() => rmSync(temp, { recursive: true, force: true }));
+  const retaggedSpec = join(temp, 'open-api-spec.yaml');
+  writeFileSync(
+    retaggedSpec,
+    readFileSync(join(repoRoot, spec), 'utf8').replace(/^        - pipes\.provider$/gm, '        - pipes'),
+  );
+
+  const resolve = (file) => JSON.parse(oagen('resolve', '--spec', file, '--format', 'json'));
+  const providerOperations = [
+    'GET /organizations/{organizationId}/data_integration_configurations',
+    'PUT /organizations/{organizationId}/data_integration_configurations/{slug}',
+  ];
+  const pipesOperations = (operations) => operations
+    .filter((operation) => operation.mountOn === 'Pipes')
+    .map((operation) => `${operation.method} ${operation.path}`)
+    .sort();
+  const currentPipes = pipesOperations(resolve(spec));
+
+  for (const operation of providerOperations) {
+    assert.ok(currentPipes.includes(operation), operation);
+  }
+  assert.ok(currentPipes.includes('GET /data-integrations'));
+  assert.deepEqual(pipesOperations(resolve(retaggedSpec)), currentPipes);
 });
 
 test('Pipes-scoped Node generation puts organization methods and models under src/pipes', (t) => {

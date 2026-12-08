@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { load as loadYaml } from 'js-yaml';
 
 const SCOPE_LABELS = {
   admin_portal: 'admin portal',
@@ -24,6 +25,7 @@ const SCOPE_LABELS = {
   organizations: 'organization',
   passwordless: 'passwordless',
   pipes: 'Pipes',
+  protected_resources: 'protected resources',
   radar: 'radar',
   roles: 'roles',
   sso: 'SSO',
@@ -52,6 +54,7 @@ const SCOPE_DOC_URLS = {
   organization_membership: 'https://workos.com/docs/reference/authkit/organization-membership',
   organizations: 'https://workos.com/docs/reference/organization',
   pipes: 'https://workos.com/docs/reference/pipes',
+  protected_resources: 'https://workos.com/docs/reference/protected-resource',
   radar: 'https://workos.com/docs/reference/radar',
   sso: 'https://workos.com/docs/reference/sso',
   user_management: 'https://workos.com/docs/reference/authkit/user',
@@ -65,6 +68,9 @@ const SERVICE_SCOPE_OVERRIDES = new Map(
   Object.entries({
     ApplicationClientSecrets: 'connect',
     Applications: 'connect',
+    // `/client/token` remounts from the raw `Client` tag onto `ClientApi`;
+    // its snake_case (`client_api`) is not a registered scope, `client` is.
+    ClientApi: 'client',
     Connections: 'sso',
     Directories: 'directory_sync',
     DirectoryGroups: 'directory_sync',
@@ -105,10 +111,34 @@ Inputs:
   --diff-report <file>   JSON output from "oagen diff".
   --old-ir <file>        JSON output from "oagen parse" for the previous spec.
   --new-ir <file>        JSON output from "oagen parse" for the current spec.
+  --resolved-ops <file>  Optional JSON output from "oagen resolve --format json"
+                         for the current spec: each operation's policy-resolved
+                         (post-mount) service and method name. The emitters
+                         derive per-operation param types from those names
+                         (ListEventsParams from Events.list_events), not from
+                         the raw operationId-derived names in --new-ir, so
+                         without it a break on such a type falls back to "sdk".
+  --spec <file>          Optional current OpenAPI spec. Each tag's
+                         externalDocs.url gives the docs_url for a scope that
+                         has no SCOPE_DOC_URLS entry, so a new API tag passes
+                         --strict-scopes without a hand edit here. Defaults to
+                         the new spec when --spec-commit is used.
   --compat-report <file> Optional SDK compat report JSON. When omitted and
                          --sdk-repo is given, one is derived from the checkout
                          (baseline ref vs current tree) without regenerating.
   --changed-files <file> Optional newline-delimited SDK file list for file attribution.
+  --sdk-manifest-before <file>
+  --sdk-manifest-after <file>
+                         Optional. The SDK's .oagen-manifest.json as committed
+                         and as regenerated. An operation only the regenerated
+                         one records is new to the SDK, and gets a feature
+                         entry when the spec diff does not already report it:
+                         a service staged for the first time whose operations
+                         reached the spec before the diff window opened.
+                         When the regenerated manifest records a public-client
+                         SDK (publicClient: true), spec changes to operations,
+                         models and enums the SDK holds in neither manifest
+                         are left out: a public SDK holds a slice of the spec.
   --services <csv>       Optional comma-separated post-mount service names (the
                          batch's staged scope). Restricts entries to those
                          services' scopes so the title/notes describe only what
@@ -117,6 +147,11 @@ Inputs:
 Commit convenience:
   --spec-commit <sha>    Use the spec state at this openapi-spec commit, then diff
                          against the previous spec-changing commit.
+  --spec-base-commit <sha>
+                         With --spec-commit: diff from this openapi-spec commit
+                         instead. Pass the spec the SDK was generated from (see
+                         scripts/resolve-spec-baseline.mjs) to cover the same
+                         window generate-prs.yml does.
   --openapi-repo <path>  openapi-spec checkout for --spec-commit. Defaults to cwd.
   --spec-path <path>     Spec path in the repo. Defaults to spec/open-api-spec.yaml.
   --sdk-repo <path>      SDK checkout used to derive changed files and, when
@@ -219,7 +254,12 @@ function prepareSpecInputs(args) {
     if (!currentSpecCommit) {
       throw new Error(`No spec commit found at or before ${commit} for ${specPath}`);
     }
-    const previousCommit = git(repo, ['log', '--format=%H', '-n', '1', `${currentSpecCommit}^`, '--', specPath]);
+    // generate-prs.yml diffs from the spec the SDK was last generated from
+    // (scripts/resolve-spec-baseline.mjs), which is usually several spec
+    // commits back; --spec-base-commit reproduces that window by hand.
+    const previousCommit = args['spec-base-commit']
+      ? git(repo, ['rev-parse', '--verify', `${args['spec-base-commit']}^{commit}`])
+      : git(repo, ['log', '--format=%H', '-n', '1', `${currentSpecCommit}^`, '--', specPath]);
     if (!previousCommit) {
       throw new Error(`No previous spec commit found before ${currentSpecCommit} for ${specPath}`);
     }
@@ -229,11 +269,26 @@ function prepareSpecInputs(args) {
     const oldIrPath = join(tmp, 'old-ir.json');
     const newIrPath = join(tmp, 'new-ir.json');
     const diffPath = join(tmp, 'diff-report.json');
+    const resolvedOpsPath = join(tmp, 'resolved-ops.json');
 
     writeFileSync(oldSpecPath, run('git', ['-C', repo, 'show', `${previousCommit}:${specPath}`]));
     writeFileSync(newSpecPath, run('git', ['-C', repo, 'show', `${commit}:${specPath}`]));
     writeFileSync(oldIrPath, run('npx', ['oagen', 'parse', '--spec', oldSpecPath], { cwd: repo }));
     writeFileSync(newIrPath, run('npx', ['oagen', 'parse', '--spec', newSpecPath], { cwd: repo }));
+    // Policy-resolved operation names for the new spec (see --resolved-ops).
+    // Fails open: this checkout's resolution policy may reject a historical
+    // spec, and without the file the classifier only loses the policy-named
+    // synthetic param types — the behavior before --resolved-ops existed.
+    try {
+      writeFileSync(
+        resolvedOpsPath,
+        run('npx', ['oagen', 'resolve', '--spec', newSpecPath, '--format', 'json'], { cwd: repo }),
+      );
+    } catch (err) {
+      process.stderr.write(
+        `[sdk-release-metadata] oagen resolve failed; continuing without policy-resolved names: ${err.message}\n`,
+      );
+    }
     writeFileSync(
       diffPath,
       run('npx', ['oagen', 'diff', '--old', oldSpecPath, '--new', newSpecPath], {
@@ -247,6 +302,7 @@ function prepareSpecInputs(args) {
       'diff-report': args['diff-report'] ?? diffPath,
       'old-ir': args['old-ir'] ?? oldIrPath,
       'new-ir': args['new-ir'] ?? newIrPath,
+      'resolved-ops': args['resolved-ops'] ?? resolvedOpsPath,
       // Absolute path to the spec at the requested commit, so a downstream
       // compat derivation extracts against that historical spec rather than the
       // current checkout (see prepareCompatInputs).
@@ -459,6 +515,15 @@ function scopeFromName(name) {
   if (/^(AuthenticationFactor|AuthenticationChallenge|ChallengeAuthenticationFactor|MultiFactor|Mfa)/.test(name)) {
     return 'multi_factor_auth';
   }
+  // Inline `authentication.*_failed` / `authentication.sso_timed_out` event
+  // payload error types (`AuthenticationEmailVerificationFailedDataError`,
+  // `AuthenticationSSOTimedOutDataError`). The emitters synthesize these names
+  // for the inline `data.error` objects, so they never appear in the spec and
+  // no IR service owns them; only this rule can place them. `^Authenticate`
+  // below does not match the `Authentication…` spelling. Kept after the MFA
+  // rule so `AuthenticationFactor` / `AuthenticationChallenge` stay there, and
+  // `AuthenticationRadar*` already resolved to `radar` above.
+  if (/^Authentication/.test(name)) return 'user_management';
   if (/^(FeatureFlag|Flag)/.test(name)) return 'feature_flags';
   // Waitlist types are event-payload-only (`waitlist_user.*` events), so no IR
   // service owns them; the AuthKit waitlist lives under user management.
@@ -517,8 +582,26 @@ function labelForScope(scope) {
   return SCOPE_LABELS[scope] ?? scope.replaceAll('_', ' ');
 }
 
-function docsUrlForScope(scope) {
-  return SCOPE_DOC_URLS[scope];
+// The curated SCOPE_DOC_URLS entry wins. Otherwise use the docs link that the
+// spec gives the scope's tag (`tags[].externalDocs.url`, see scopeDocUrls in
+// buildIndexes).
+function docsUrlForScope(scope, indexes) {
+  return SCOPE_DOC_URLS[scope] ?? indexes?.scopeDocUrls?.get(scope);
+}
+
+// Tag name → `externalDocs.url` from an OpenAPI document's top-level `tags`.
+export function tagDocUrlsFromSpec(spec) {
+  const urls = {};
+  for (const tag of spec?.tags ?? []) {
+    const url = tag?.externalDocs?.url;
+    if (tag?.name && typeof url === 'string' && url) urls[tag.name] = url;
+  }
+  return urls;
+}
+
+function readTagDocUrls(path) {
+  if (!path || !existsSync(path)) return {};
+  return tagDocUrlsFromSpec(loadYaml(readFileSync(path, 'utf8')));
 }
 
 function code(value) {
@@ -533,12 +616,28 @@ function primaryTypeName(type) {
   return primaryTypeName(type.inner) ?? primaryTypeName(type.items) ?? null;
 }
 
-export function buildIndexes(specs) {
+// `METHOD /path` with the path-parameter names blanked. A parameter can be
+// renamed without the route changing, so routes are compared by shape.
+function routeIdentity(method, path) {
+  return `${String(method ?? '').toUpperCase()} ${String(path ?? '').replace(/\{[^}]*\}/g, '{}')}`;
+}
+
+// `resolvedOperations` is the JSON array from `oagen resolve --format json`
+// (see --resolved-ops): per operation, the policy-resolved post-mount service
+// (`mountOn`, else `service`) and method name (`derivedName`). It is keyed here
+// by HTTP method + path so it joins the IR without depending on either side's
+// naming. Optional; without it only the raw operationId-derived names are
+// available for synthesized param types.
+export function buildIndexes(specs, { resolvedOperations = [], tagDocUrls = {} } = {}) {
   const modelByName = new Map();
   const enumByName = new Map();
   const enumWireValues = new Map();
   const symbolScopes = new Map();
   const operationByKey = new Map();
+  // Route identity → the operation's IR names plus its post-mount service, so
+  // an SDK manifest (keyed by route) joins the IR. The new spec is indexed
+  // last and wins.
+  const operationByRoute = new Map();
   const serviceNames = new Set();
   // Per-side (old vs new) maps of operation → response/request type name, used
   // to describe *what* changed in a modified operation. specs is [oldIr, newIr].
@@ -588,6 +687,44 @@ export function buildIndexes(specs) {
     syntheticSymbolScopes.set(name, set);
   };
 
+  const routeKey = (method, path) => `${String(method ?? '').toUpperCase()} ${path ?? ''}`;
+  const resolvedByRoute = new Map();
+  for (const op of Array.isArray(resolvedOperations) ? resolvedOperations : []) {
+    if (!op?.path || !op.method) continue;
+    resolvedByRoute.set(routeKey(op.method, op.path), {
+      name: op.derivedName,
+      service: op.mountOn || op.service,
+    });
+  }
+
+  // Scope → docs URL from the spec's tag links (`tagDocUrls`), for scopes that
+  // SCOPE_DOC_URLS does not list. An operation's tags give the URL to both the
+  // scope of its raw IR service and the scope of its post-mount service. When
+  // several tags land in one scope, the least nested tag wins
+  // (`agents` over `agents.blueprints`), then the first one seen.
+  const scopeDocUrls = new Map();
+  const scopeDocDepth = new Map();
+  const addScopeDocUrl = (scope, tag) => {
+    const url = tagDocUrls[tag];
+    if (!scope || !url) return;
+    const depth = tag.split('.').length;
+    if (scopeDocUrls.has(scope) && scopeDocDepth.get(scope) <= depth) return;
+    scopeDocUrls.set(scope, url);
+    scopeDocDepth.set(scope, depth);
+  };
+  for (const spec of [...specs].reverse().filter(Boolean)) {
+    for (const service of spec.services ?? []) {
+      for (const operation of service.operations ?? []) {
+        const resolved = resolvedByRoute.get(routeKey(operation.httpMethod, operation.path));
+        const scopes = new Set([publicScopeFromService(service.name)]);
+        if (resolved?.service) scopes.add(publicScopeFromService(resolved.service));
+        for (const tag of operation.tags ?? []) {
+          for (const scope of scopes) addScopeDocUrl(scope, tag);
+        }
+      }
+    }
+  }
+
   const collectTypeRefs = (type, out) => {
     if (!type || typeof type !== 'object') return;
     if (type.kind === 'model') out.models.add(type.name);
@@ -610,6 +747,13 @@ export function buildIndexes(specs) {
       for (const enumName of nested.enums) out.enums.add(enumName);
       for (const nestedModel of nested.models) collectModelClosure(nestedModel, out, seen);
     }
+    // Discriminated unions (`allOf` + `oneOf` with a mapping, the `EventSchema`
+    // shape) carry their variants only in the mapping, not as fields. Without
+    // this, variant models the emitters name from the discriminator value
+    // (`BotDetection`, `SignUp` under `RadarDetection.evidence`) have no IR owner.
+    for (const variant of Object.values(model.discriminator?.mapping ?? {})) {
+      collectModelClosure(variant, out, seen);
+    }
   };
 
   for (const spec of specs.filter(Boolean)) {
@@ -618,6 +762,18 @@ export function buildIndexes(specs) {
       serviceNames.add(service.name);
       for (const operation of service.operations ?? []) {
         operationByKey.set(`${service.name}.${operation.name}`, operation);
+        // The resolution policy may rename the operation (`list` →
+        // `list_events`) and remount it on another service.
+        const resolved = resolvedByRoute.get(routeKey(operation.httpMethod, operation.path));
+        if (operation.httpMethod && operation.path) {
+          operationByRoute.set(routeIdentity(operation.httpMethod, operation.path), {
+            serviceName: service.name,
+            operationName: operation.name,
+            mountedService: resolved?.service ?? service.name,
+            httpMethod: operation.httpMethod,
+            path: operation.path,
+          });
+        }
 
         const direct = { models: new Set(), enums: new Set() };
         for (const param of [
@@ -642,9 +798,18 @@ export function buildIndexes(specs) {
           (operation.pathParams?.length ?? 0) > 0 ||
           Boolean(operation.requestBody);
         if (hasParams) {
-          const base = pascalCase(operation.name);
-          for (const suffix of ['Query', 'Body', 'Params', 'Options']) {
-            addSyntheticScope(`${base}${suffix}`, scope);
+          // The emitters name the param type from the resolved name and file
+          // it under the post-mount service. When that mapping is available it
+          // owns every synthesized name for the operation — the raw-named twin
+          // included, so a rename that keeps the same base never splits into
+          // two scopes.
+          const syntheticScope = resolved?.service ? publicScopeFromService(resolved.service) : scope;
+          const bases = new Set([pascalCase(operation.name)]);
+          if (resolved?.name) bases.add(pascalCase(resolved.name));
+          for (const base of bases) {
+            for (const suffix of ['Query', 'Body', 'Params', 'Options']) {
+              addSyntheticScope(`${base}${suffix}`, syntheticScope);
+            }
           }
         }
       }
@@ -652,7 +817,18 @@ export function buildIndexes(specs) {
   }
 
   const typeNames = new Set([...modelByName.keys(), ...enumByName.keys()]);
-  return { enumWireValues, symbolScopes, syntheticSymbolScopes, operationByKey, responseTypeByKey, requestTypeByKey, serviceNames, typeNames };
+  return {
+    enumWireValues,
+    symbolScopes,
+    syntheticSymbolScopes,
+    operationByKey,
+    operationByRoute,
+    responseTypeByKey,
+    requestTypeByKey,
+    serviceNames,
+    typeNames,
+    scopeDocUrls,
+  };
 }
 
 function resolveServiceScope(serviceName) {
@@ -759,6 +935,19 @@ function operationDetail(change, indexes, action) {
     return `${action} endpoint \`${operation.httpMethod.toUpperCase()} ${operation.path}\`.`;
   }
   return `${action} operation in \`${change.serviceName}\`.`;
+}
+
+// `oagen diff` reports more than server-default flips in `behaviorChanges`: the
+// array is a union discriminated by `kind`, which also carries deprecation,
+// security and extension changes. Only `param-default-changed` is a
+// service-scoped behavior break that the loop at the end of factsFromDiff
+// describes. Every other kind mirrors an entry in `changes`, the main loop's
+// input, and is keyed by whatever it describes (a model, an enum, a webhook)
+// rather than by a service and parameter. Reading one as a default flip produced
+// a breaking fact with an empty symbol in the `sdk` fallback scope, or a
+// spurious break on the service when the change sat on an operation.
+export function isParamDefaultChange(behaviorChange) {
+  return behaviorChange?.kind === 'param-default-changed';
 }
 
 export function factsFromDiff(diffReport, indexes) {
@@ -1013,6 +1202,7 @@ export function factsFromDiff(diffReport, indexes) {
     }
   }
   for (const behaviorChange of diffReport.behaviorChanges ?? []) {
+    if (!isParamDefaultChange(behaviorChange)) continue;
     const scope = resolveServiceScope(behaviorChange.serviceName);
     const symbol = [behaviorChange.serviceName, behaviorChange.operationName, behaviorChange.paramName]
       .filter(Boolean)
@@ -1192,7 +1382,7 @@ function defaultingReorders(changes) {
 // its old position plus the number of inserted parameters now ahead of it. That
 // arithmetic needs the insertion's `new.position`; a report without one cannot
 // be placed and nothing on that symbol is forgiven. Merely counting insertions
-// is unsound — a parameter hopping over an unmoved neighbour while an insertion
+// is unsound — a parameter hopping over an unmoved neighbor while an insertion
 // pads the distance looks identical to a pure shift, because the report never
 // lists the unmoved parameter (the exhaustive test in
 // sdk-release-metadata.spec.mjs pins this). A move the arithmetic cannot explain
@@ -1280,13 +1470,15 @@ function compatChangeIsBreaking(change, indexes, forgivenReorders) {
 // snake_case is a registered scope (`AdminPortal` → `admin_portal`), then name
 // rules, then IR ownership — first real models/enums, then the synthesized
 // per-operation parameter names buildIndexes derives (`TokenQuery` from
-// `SSO.token`). Only symbols invisible to all of those fall back to `sdk`.
+// `SSO.token`; `ListEventsParams` from the policy-resolved `Events.list_events`
+// when --resolved-ops is supplied). Only symbols invisible to all of those fall
+// back to `sdk`.
 function resolveCompatScope(root, indexes) {
   const serviceScope = resolveServiceScope(root);
   if (serviceScope.scope !== toSnakeCase(root)) {
     return { scope: serviceScope.scope, source: serviceScope.source, candidates: [serviceScope.scope] };
   }
-  if (indexes?.serviceNames?.has(root) && docsUrlForScope(serviceScope.scope)) {
+  if (indexes?.serviceNames?.has(root) && docsUrlForScope(serviceScope.scope, indexes)) {
     return { scope: serviceScope.scope, source: 'service_name', candidates: [serviceScope.scope] };
   }
   const nameScope = scopeFromName(root);
@@ -1362,6 +1554,169 @@ export function factsFromCompat(compatReport, _existingFacts, indexes) {
     });
   }
   return facts;
+}
+
+function manifestRoutes(manifest) {
+  return new Set(
+    Object.keys(manifest?.operations ?? {}).map((route) => {
+      const space = route.indexOf(' ');
+      return routeIdentity(route.slice(0, space), route.slice(space + 1));
+    }),
+  );
+}
+
+// Operations the SDK gains in this generation that the spec diff does not
+// already announce.
+//
+// The spec diff opens at the SDK's `.last-synced-sha`, and that marker is
+// SDK-wide: every batch advances it, including a scoped one that left some
+// services ungenerated. A service staged in a later batch can therefore have
+// every one of its operations on the far side of the marker (or, when both
+// batches run on the same spec, an empty diff), and a new service is purely
+// additive, so the compat report contributes nothing either. Its release notes
+// would be blank.
+//
+// The SDK's `.oagen-manifest.json` records each operation it holds, keyed by
+// route, and a scoped run keeps the unselected services' records. So a route
+// only the regenerated manifest has is new to this SDK whenever it reached the
+// spec. Routes the spec diff reports, alone or as part of an added service,
+// are left to that fact.
+//
+// No facts without a record of what the SDK held (no committed manifest, or
+// one predating the `operations` map), or across a manifest format change,
+// where every key would read as new.
+export function factsFromSdkManifest(manifestBefore, manifestAfter, specFacts, indexes) {
+  const facts = [];
+  const held = manifestRoutes(manifestBefore);
+  if (held.size === 0 || manifestBefore.version !== manifestAfter?.version) return facts;
+
+  const announcedRoutes = new Set();
+  const addedServices = new Set();
+  for (const fact of specFacts) {
+    if (fact.kind === 'service-added') addedServices.add(fact.symbols[0]);
+    if (fact.kind !== 'operation-added') continue;
+    const operation = indexes?.operationByKey?.get(`${fact.symbols[0]}.${fact.symbols[1]}`);
+    if (operation) announcedRoutes.add(routeIdentity(operation.httpMethod, operation.path));
+  }
+
+  for (const route of sortStable([...manifestRoutes(manifestAfter)])) {
+    if (held.has(route) || announcedRoutes.has(route)) continue;
+    // A route the spec does not define has no service to file it under.
+    const owner = indexes?.operationByRoute?.get(route);
+    if (!owner || addedServices.has(owner.serviceName)) continue;
+    const resolution = resolveServiceScope(owner.mountedService);
+    addFact(facts, {
+      severity: 'additive',
+      scope: resolution.scope,
+      scope_source: `manifest_${resolution.source}`,
+      scope_candidates: resolution.candidates,
+      kind: 'operation-added',
+      symbols: [owner.serviceName, owner.operationName],
+      detail: `Added endpoint \`${String(owner.httpMethod).toUpperCase()} ${owner.path}\`.`,
+    });
+  }
+  return facts;
+}
+
+// The surface a public-client SDK holds, read from its manifests. `oagen
+// generate --public-client` writes only the operations marked x-public-client
+// and the models and enums they reach, and the regenerated manifest records
+// that surface (`publicClient: true`, `operations` by route, `files` by path).
+// The committed manifest, when it records a public client too, says what the
+// SDK held before: an operation the SDK loses in this generation is in that
+// one only, and its removal is a break the SDK's users see. Null for a
+// full-surface SDK, whose facts need no limit.
+function publicClientSurface(manifestBefore, manifestAfter, indexes) {
+  if (manifestAfter?.publicClient !== true) return null;
+  const manifests = [manifestAfter];
+  if (manifestBefore?.publicClient === true) manifests.push(manifestBefore);
+  const routes = new Set();
+  const services = new Set();
+  const files = new Set();
+  for (const manifest of manifests) {
+    for (const route of manifestRoutes(manifest)) {
+      routes.add(route);
+      const owner = indexes?.operationByRoute?.get(route);
+      if (owner?.serviceName) services.add(owner.serviceName);
+    }
+    for (const file of manifest.files ?? []) {
+      files.add(
+        String(file)
+          .split('/')
+          .pop()
+          .replace(/\.[^.]+$/, '')
+          .toLowerCase(),
+      );
+    }
+  }
+  return { routes, services, files };
+}
+
+// Whether the surface holds an operation named by its IR service and
+// operation names. Null when neither IR names the operation, so the caller
+// can keep a fact it cannot place rather than drop a real change.
+function surfaceHoldsOperation(surface, serviceName, operationName, indexes) {
+  const operation = indexes?.operationByKey?.get(`${serviceName}.${operationName}`);
+  if (!operation) return null;
+  if (!operation.httpMethod || !operation.path) return true;
+  return surface.routes.has(routeIdentity(operation.httpMethod, operation.path));
+}
+
+// Whether the surface writes a file of this model or enum name. Compared
+// without case because the emitters restyle acronyms per language (`MFA` →
+// `Mfa`), and the `<Name>PublicClient` copy the narrowing makes of a request
+// model a response also uses counts for the original name.
+function surfaceHoldsSymbol(surface, name) {
+  if (!name || surface.files.size === 0) return true;
+  const lower = String(name).toLowerCase();
+  return surface.files.has(lower) || surface.files.has(`${lower}publicclient`);
+}
+
+// Facts a public-client SDK can carry. The spec diff covers the whole spec,
+// but the SDK holds a slice of it, so a change to an operation the SDK never
+// generated must not reach its changelog or decide its version bump.
+//
+// A fact on a model, an enum, a field or an enum value is kept when the SDK
+// writes a file of that name (before or after this generation). A fact on a
+// service is kept when a held route belongs to it. A fact on an operation
+// (operation-*, response, request body, errors, parameters) is kept when its
+// route is held. A fact whose operation neither IR names is kept, so an
+// unknown shape never silences a real change. Webhook and callback facts are
+// outside a public client's surface. A full-surface SDK's facts are returned
+// unchanged.
+export function factsHeldBySdk(facts, manifestBefore, manifestAfter, indexes) {
+  const surface = publicClientSurface(manifestBefore, manifestAfter, indexes);
+  if (!surface) return facts;
+  return facts.filter((fact) => {
+    const kind = String(fact.kind ?? '');
+    const [first, second] = fact.symbols ?? [];
+    if (kind.startsWith('webhook-') || kind.startsWith('callback-')) return false;
+    if (fact.modelName || fact.enumName) return surfaceHoldsSymbol(surface, fact.modelName ?? fact.enumName);
+    if (kind.startsWith('model-') || kind.startsWith('enum-') || kind.startsWith('value-')) {
+      return surfaceHoldsSymbol(surface, first);
+    }
+    if (kind.startsWith('service-')) return surface.services.size === 0 || surface.services.has(first);
+    if (second) {
+      const held = surfaceHoldsOperation(surface, first, second, indexes);
+      if (held !== null) return held;
+    }
+    return true;
+  });
+}
+
+// The `oagen diff` behavior changes (server-default flips) a public-client SDK
+// can carry. generate-prs.yml renders these into forced major-bump lines on
+// its own, outside the facts above, so they need the same limit: a flip on an
+// operation the SDK never generated is not its break. A change that names no
+// operation, or one neither IR names, is kept. A full-surface SDK's changes
+// are returned unchanged.
+export function behaviorChangesHeldBySdk(behaviorChanges, manifestBefore, manifestAfter, indexes) {
+  const surface = publicClientSurface(manifestBefore, manifestAfter, indexes);
+  if (!surface) return behaviorChanges;
+  return behaviorChanges.filter((change) => {
+    if (!change?.serviceName || !change?.operationName) return true;
+    return surfaceHoldsOperation(surface, change.serviceName, change.operationName, indexes) ?? true;
+  });
 }
 
 export function groupFacts(facts) {
@@ -1475,11 +1830,11 @@ function assignFilePaths(entries, changedFiles) {
   }
 }
 
-export function entriesFromGroups(groups, changedFiles) {
+export function entriesFromGroups(groups, changedFiles, indexes) {
   const entries = groups.map((group) => ({
     prefix: group.prefix,
     scope: group.scope,
-    docs_url: docsUrlForScope(group.scope),
+    docs_url: docsUrlForScope(group.scope, indexes),
     severity: group.severity,
     summary: summaryForGroup(group),
     description: descriptionForGroup(group),
@@ -1638,18 +1993,24 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const oldIr = readJson(args['old-ir'], null);
     const newIr = readJson(args['new-ir'], null);
     const compatReport = readJson(args['compat-report'], { changes: [] });
+    const resolvedOperations = readJson(args['resolved-ops'], []);
     const changedFiles = changedFilesFromArgs(args);
 
-    const indexes = buildIndexes([oldIr, newIr]);
-    const specFacts = factsFromDiff(diffReport, indexes);
+    const tagDocUrls = readTagDocUrls(args.spec ?? args._specPath);
+    const indexes = buildIndexes([oldIr, newIr], { resolvedOperations, tagDocUrls });
+    const manifestBefore = readJson(args['sdk-manifest-before'], null);
+    const manifestAfter = readJson(args['sdk-manifest-after'], null);
+    // A public-client SDK holds a slice of the spec; the diff covers all of it.
+    const specFacts = factsHeldBySdk(factsFromDiff(diffReport, indexes), manifestBefore, manifestAfter, indexes);
     const compatFacts = factsFromCompat(compatReport, specFacts, indexes);
+    const manifestFacts = factsFromSdkManifest(manifestBefore, manifestAfter, specFacts, indexes);
     // Scope the changelog to the batch's staged services (when given), so the
     // title/notes never describe an out-of-scope change that drifted into the
     // spec diff between staging and generation.
     const allowedScopes = scopesForServices(args.services);
-    const allFacts = [...specFacts, ...compatFacts];
+    const allFacts = [...specFacts, ...manifestFacts, ...compatFacts];
     const scopedFacts = allowedScopes ? allFacts.filter((fact) => allowedScopes.has(fact.scope)) : allFacts;
-    const entries = entriesFromGroups(groupFacts(scopedFacts), changedFiles);
+    const entries = entriesFromGroups(groupFacts(scopedFacts), changedFiles, indexes);
     reportScopeValidation(entries, args);
 
     const output =

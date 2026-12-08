@@ -15,6 +15,14 @@ export const operationHints: Record<string, OperationHint> = {
   // NB: `transformSpec` renames this endpoint's path param `slug` -> `provider`,
   // so the key here uses `{provider}` to match the post-transform path.
   'POST /data-integrations/{provider}/token': { name: 'get_access_token' },
+  // The verb heuristic would derive `create_finish`; name it after the action.
+  'POST /data-integrations/finish': { name: 'finish_connection' },
+  'GET /organizations/{organizationId}/data_integration_configurations': {
+    mountOn: 'Pipes',
+  },
+  'PUT /organizations/{organizationId}/data_integration_configurations/{slug}': {
+    mountOn: 'Pipes',
+  },
 
   // -- SSO ----------------------------------------------------------------------
   'GET /sso/authorize': {
@@ -45,6 +53,7 @@ export const operationHints: Record<string, OperationHint> = {
 
   // -- Admin Portal -------------------------------------------------------------
   'POST /portal/generate_link': { name: 'generate_link' },
+  'POST /portal/revoke_link': { name: 'revoke_link' },
 
   // -- Agents -- disambiguate co-mounted validate operations --------------------
   // `Agents*` folds every agents sub-service onto one service, so both
@@ -125,6 +134,12 @@ export const operationHints: Record<string, OperationHint> = {
   'DELETE /authorization/organization_memberships/{organization_membership_id}/role_assignments/{role_assignment_id}': {
     name: 'remove_role_assignment',
   },
+  'PATCH /authorization/organization_memberships/{organization_membership_id}/role_assignments': {
+    name: 'update_role_assignments',
+  },
+  'PATCH /authorization/groups/{group_id}/role_assignments': {
+    name: 'patch_group_role_assignments',
+  },
   'POST /authorization/organizations/{organizationId}/roles': {
     name: 'create_organization_role',
   },
@@ -196,6 +211,15 @@ export const operationHints: Record<string, OperationHint> = {
   'GET /directory_groups/{id}': { name: 'get_group' },
   'GET /directory_users': { name: 'list_users' },
   'GET /directory_users/{id}': { name: 'get_user' },
+  // Directory-scoped successors of the flat routes above. The noun has to
+  // follow the resource, not the verb: emitters that trim the mount noun
+  // from method names (Go, .NET, Kotlin, iOS) turn `list_directory_users`
+  // into `ListUsers`, which is the flat route's method, and the flat method
+  // is silently dropped. `ListUsersForDirectory` keeps both.
+  'GET /directories/{directoryId}/groups': { name: 'list_groups_for_directory' },
+  'GET /directories/{directoryId}/groups/{groupId}': { name: 'get_group_for_directory' },
+  'GET /directories/{directoryId}/users': { name: 'list_users_for_directory' },
+  'GET /directories/{directoryId}/users/{userId}': { name: 'get_user_for_directory' },
 
   // -- Audit Logs -- singularized names -----------------------------------------
   'POST /audit_logs/events': { name: 'create_event' },

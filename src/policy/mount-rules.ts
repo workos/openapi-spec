@@ -77,7 +77,9 @@ export const mountRules: Record<string, string> = {
   'UserManagementOrganizationMembership*': 'OrganizationMembership',
 
   // Pipes / Data Providers -> Pipes
+  DataIntegrations: 'Pipes',
   OrganizationsDataProviders: 'Pipes',
+  PipesProvider: 'Pipes',
   UserManagementDataProviders: 'Pipes',
 
   // User Management MFA -> MultiFactorAuth

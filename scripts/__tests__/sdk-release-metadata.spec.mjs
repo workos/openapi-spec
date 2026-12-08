@@ -1,15 +1,24 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import {
   buildIndexes,
   entriesFromGroups,
   factsFromCompat,
   factsFromDiff,
+  factsFromSdkManifest,
   groupFacts,
   publicScopeFromService,
   renderChangelogMarkdown,
   scopesForServices,
+  tagDocUrlsFromSpec,
+  factsHeldBySdk,
+  behaviorChangesHeldBySdk,
 } from '../sdk-release-metadata.mjs';
 
 // factsFromDiff only reaches indexes.symbolScopes (scope resolution) for the
@@ -71,6 +80,92 @@ test('field-removed flagged breaking is still capped to fix', () => {
   const fact = factsFromDiff(report, EMPTY_INDEXES).find((f) => f.kind === 'field-removed');
   assert.equal(fact.severity, 'fix');
   assert.equal(fact.prefix, 'fix');
+});
+
+// ── behaviorChanges: only a server-default flip is a behavior break ──────────
+// `oagen diff` also mirrors deprecation, security and extension changes into
+// `behaviorChanges`. This is the entry it emitted when `permissions` was
+// deprecated on the agent blueprint models (workos/openapi-spec#281).
+const DEPRECATED_FIELD = {
+  kind: 'deprecated-changed',
+  node: 'field',
+  modelName: 'AgentBlueprint',
+  fieldName: 'permissions',
+  oldDeprecated: false,
+  newDeprecated: true,
+  classification: 'additive',
+};
+
+test('a server-default flip in behaviorChanges is a breaking fact on its service', () => {
+  const report = {
+    behaviorChanges: [
+      {
+        kind: 'param-default-changed',
+        serviceName: 'Organizations',
+        operationName: 'list',
+        paramName: 'order',
+        paramLocation: 'query',
+        oldDefault: 'desc',
+        newDefault: null,
+        classification: 'breaking',
+      },
+    ],
+  };
+  assert.deepEqual(
+    factsFromDiff(report, EMPTY_INDEXES).map(({ severity, scope, kind, symbols, detail }) => ({ severity, scope, kind, symbols, detail })),
+    [
+      {
+        severity: 'breaking',
+        scope: 'organizations',
+        kind: 'param-default-changed',
+        symbols: ['Organizations', 'list', 'order'],
+        detail: 'Changed server default for parameter `Organizations.list.order`.',
+      },
+    ],
+  );
+});
+
+test('a deprecation mirrored into behaviorChanges is not read as a server-default flip', () => {
+  assert.deepEqual(factsFromDiff({ behaviorChanges: [DEPRECATED_FIELD] }, EMPTY_INDEXES), []);
+});
+
+// The mirrors that sit on an operation carry a serviceName, so they resolved to
+// a real scope and surfaced as a breaking "server default" change on it.
+test('no other behaviorChanges kind on an operation is read as a server-default flip', () => {
+  const onOperation = { node: 'operation', serviceName: 'Organizations', operationName: 'list' };
+  const report = {
+    behaviorChanges: [
+      { kind: 'deprecated-changed', ...onOperation, oldDeprecated: false, newDeprecated: true, classification: 'additive' },
+      { kind: 'extensions-changed', ...onOperation, newExtensions: { 'x-internal': true }, classification: 'additive' },
+      { kind: 'security-changed', ...onOperation, oldSecurity: [], newSecurity: [{ schemeName: 'bearer', scopes: [] }], classification: 'breaking' },
+      { kind: 'security-scheme-changed', schemeName: 'bearer', newScheme: { kind: 'http', scheme: 'bearer' }, classification: 'additive' },
+    ],
+  };
+  assert.deepEqual(factsFromDiff(report, EMPTY_INDEXES), []);
+});
+
+// Regression: the deprecation is reported once, from `changes`. Its mirror used
+// to add a `feat!(sdk)` entry with no symbols, which --strict-scopes rejects.
+test('deprecating a model field yields no entry in the sdk fallback scope', () => {
+  const report = {
+    changes: [
+      {
+        kind: 'model-modified',
+        name: 'AgentBlueprint',
+        fieldChanges: [
+          { kind: 'field-deprecated-changed', fieldName: 'permissions', classification: 'additive', oldDeprecated: false, newDeprecated: true },
+        ],
+        deprecatedChanged: false,
+        classification: 'additive',
+      },
+    ],
+    behaviorChanges: [DEPRECATED_FIELD],
+  };
+  const entries = entriesFromGroups(groupFacts(factsFromDiff(report, EMPTY_INDEXES)), []);
+  assert.deepEqual(
+    entries.map(({ prefix, scope, symbols }) => ({ prefix, scope, symbols })),
+    [{ prefix: 'feat', scope: 'agents', symbols: ['AgentBlueprint', 'permissions'] }],
+  );
 });
 
 // A scoped batch's changelog must describe only the staged services, even when
@@ -272,6 +367,15 @@ const compatSurfaceScopeCases = [
   // PR #159 regression: resource-export enums are event-payload-only
   // (`resource_export.*` events), so only the name rule can place them.
   { symbol: 'ResourceExportCompletedDataResourceType', scope: 'events' },
+  // PR #266 regression: the inline `data.error` objects on the
+  // `authentication.*_failed` / `authentication.sso_timed_out` event payloads
+  // get emitter-synthesized names that never appear in the spec, so no IR
+  // service owns them. `^Authenticate` does not match this spelling, and the
+  // MFA / SSO / MagicAuth rules are anchored, so every one of them fell to
+  // `sdk` the first time a field (`radar_detection_id`) was added to them.
+  { symbol: 'AuthenticationEmailVerificationFailedDataError', scope: 'user_management' },
+  { symbol: 'AuthenticationMfaFailedDataError', scope: 'user_management' },
+  { symbol: 'AuthenticationSSOTimedOutDataError', scope: 'user_management' },
 ];
 
 for (const { symbol, scope } of compatSurfaceScopeCases) {
@@ -343,6 +447,85 @@ test('factsFromCompat resolves a generated model with no name rule (CreatePasswo
   assert.equal(facts.length, 1);
   assert.equal(facts[0].scope, 'user_management');
   assert.equal(facts[0].scope_source, 'compat_ir');
+});
+
+// --- Policy-resolved operation names (openapi-spec PR #253 regression) ---
+// oagen's resolution policy renames operations (`Events.list` → `list_events`)
+// and remounts some onto other services, and the emitters derive their
+// per-operation param types from THOSE names (`ListEventsParams`), not from the
+// raw operationId-derived `list` the parse-only IR carries. `oagen resolve
+// --format json` (--resolved-ops) supplies the mapping, joined to the IR by
+// method + path.
+
+const RESOLVED_OPS_FIXTURE = [
+  { service: 'Events', mountOn: 'Events', method: 'GET', path: '/events', derivedName: 'list_events' },
+  // Remounted: the raw IR service is Organizations, the SDK surface is Groups.
+  {
+    service: 'Organizations',
+    mountOn: 'Groups',
+    method: 'GET',
+    path: '/organizations/{id}/members',
+    derivedName: 'list_members',
+  },
+];
+
+const POLICY_IR_FIXTURE = {
+  models: [],
+  enums: [],
+  services: [
+    {
+      name: 'Events',
+      operations: [
+        {
+          name: 'list',
+          httpMethod: 'get',
+          path: '/events',
+          queryParams: [{ name: 'after', type: { kind: 'primitive', name: 'string' } }],
+        },
+      ],
+    },
+    {
+      name: 'Organizations',
+      operations: [
+        {
+          name: 'listMembers',
+          httpMethod: 'get',
+          path: '/organizations/{id}/members',
+          pathParams: [{ name: 'id', type: { kind: 'primitive', name: 'string' } }],
+        },
+      ],
+    },
+  ],
+};
+
+test('factsFromCompat resolves a param type named from the policy-resolved operation (ListEventsParams) via --resolved-ops', () => {
+  const indexes = buildIndexes([POLICY_IR_FIXTURE, null], { resolvedOperations: RESOLVED_OPS_FIXTURE });
+  const facts = factsFromCompat(compatBreak('ListEventsParams.before'), [], indexes);
+  assert.equal(facts.length, 1);
+  assert.equal(facts[0].scope, 'events');
+  assert.equal(facts[0].scope_source, 'compat_ir');
+});
+
+test('factsFromCompat still falls back to sdk for a policy-named param type without --resolved-ops', () => {
+  // Documents the gap --resolved-ops closes: the parse-only IR names the
+  // operation `list`, so only `ListParams`/`ListQuery`/... are derivable.
+  const indexes = buildIndexes([POLICY_IR_FIXTURE, null]);
+  const facts = factsFromCompat(compatBreak('ListEventsParams.before'), [], indexes);
+  assert.equal(facts.length, 1);
+  assert.equal(facts[0].scope, 'sdk');
+  assert.equal(facts[0].scope_source, 'compat_unresolved');
+});
+
+test('policy-resolved synthetics take the post-mount service scope without making the raw-named twin ambiguous', () => {
+  const indexes = buildIndexes([POLICY_IR_FIXTURE, null], { resolvedOperations: RESOLVED_OPS_FIXTURE });
+  // Raw `listMembers` and resolved `list_members` share the base `ListMembers`;
+  // both register under the post-mount scope, so the symbol resolves cleanly
+  // to groups rather than splitting into an organizations/groups tie.
+  const facts = factsFromCompat(compatBreak('ListMembersParams.limit'), [], indexes);
+  assert.equal(facts.length, 1);
+  assert.equal(facts[0].scope, 'groups');
+  assert.equal(facts[0].scope_source, 'compat_ir');
+  assert.deepEqual(facts[0].scope_candidates, ['groups']);
 });
 
 // A real IR model must win over a synthesized twin: `TokenBody` is a pipes
@@ -641,7 +824,7 @@ test('factsFromCompat keeps a shift breaking when the insertion carries no posit
   assert.equal(factsFromCompat(report, [], EMPTY_INDEXES).length, 1);
 });
 
-// A parameter hopping over an unmoved neighbour while an insertion pads the
+// A parameter hopping over an unmoved neighbor while an insertion pads the
 // distance: [a, b] -> [x, b, a, y, z]. Counting insertions alone (two
 // non-terminal ones, `a` moved by two) would forgive it; the arithmetic sees
 // only one insertion ahead of `a`'s new slot and keeps the real reorder.
@@ -811,4 +994,454 @@ test('factsFromCompat records a rename once across its Suspend variant', () => {
   assert.equal(facts.length, 1);
   assert.equal(facts[0].kind, 'sdk-surface-renamed');
   assert.deepEqual(facts[0].symbols, ['Pipes.getToken', 'Pipes.getAccessToken']);
+});
+
+// Regression: discriminated-union variants live only in the discriminator
+// mapping, not in any field, so variant models the emitters name from the
+// discriminator value (`BotDetection`, `SignUp`) had no IR owner and fell to
+// the `sdk` fallback, failing --strict-scopes on the Radar evidence spec sync.
+test('buildIndexes gives discriminator-mapped variant models their operation scope', () => {
+  const indexes = buildIndexes([
+    {
+      models: [
+        { name: 'RadarDetection', fields: [{ name: 'evidence', type: { kind: 'model', name: 'RadarDetectionEvidence' } }] },
+        { name: 'RadarDetectionEvidence', fields: [], discriminator: { property: 'control', mapping: { bot_detection: 'BotDetection' } } },
+        { name: 'BotDetection', fields: [{ name: 'details', type: { kind: 'model', name: 'RadarDetectionRestrictionDetails' } }] },
+        { name: 'RadarDetectionRestrictionDetails', fields: [], discriminator: { property: 'type', mapping: { sign_up: 'SignUp' } } },
+        { name: 'SignUp', fields: [{ name: 'trigger', type: { kind: 'enum', name: 'SmsSignInTrigger' } }] },
+      ],
+      enums: [{ name: 'SmsSignInTrigger', values: [] }],
+      services: [{ name: 'Radar', operations: [{ name: 'find', response: { kind: 'model', name: 'RadarDetection' } }] }],
+    },
+    null,
+  ]);
+  assert.deepEqual([...indexes.symbolScopes.get('model:BotDetection')], ['radar']);
+  assert.deepEqual([...indexes.symbolScopes.get('model:SignUp')], ['radar']);
+  assert.deepEqual([...indexes.symbolScopes.get('enum:SmsSignInTrigger')], ['radar']);
+});
+
+// ── SDK manifest: operations the SDK gains that the spec diff does not report ──
+// The spec diff opens at the SDK-wide `.last-synced-sha`, which a scoped batch
+// advances for services it did not generate. Staging Vault, then Pipes, on one
+// spec leaves the Pipes batch an empty diff, and a new service is all additive,
+// so compat reports nothing either: the Pipes PR had no release notes.
+const MANIFEST_IR = {
+  models: [],
+  enums: [],
+  services: [
+    {
+      name: 'Vault',
+      operations: [
+        { name: 'listObjects', httpMethod: 'get', path: '/vault/v1/kv' },
+        { name: 'readObject', httpMethod: 'get', path: '/vault/v1/kv/{id}' },
+      ],
+    },
+    {
+      name: 'Pipes',
+      operations: [
+        { name: 'listConnectedAccounts', httpMethod: 'get', path: '/pipes/connected_accounts' },
+        { name: 'deleteConnectedAccount', httpMethod: 'delete', path: '/pipes/connected_accounts/{id}' },
+      ],
+    },
+    {
+      name: 'Organizations',
+      operations: [{ name: 'getAuditLogsRetention', httpMethod: 'get', path: '/organizations/{id}/audit_logs_retention' }],
+    },
+  ],
+};
+const VAULT_ROUTES = ['GET /vault/v1/kv', 'GET /vault/v1/kv/{id}'];
+const PIPES_ROUTES = ['GET /pipes/connected_accounts', 'DELETE /pipes/connected_accounts/{id}'];
+const sdkManifest = (routes, version = 2) => ({
+  version,
+  language: 'python',
+  files: [],
+  operations: Object.fromEntries(routes.map((route) => [route, { sdkMethod: 'method', service: 'service' }])),
+});
+// Same spec on both sides: the marker already names the current spec.
+const manifestIndexes = (options) => buildIndexes([MANIFEST_IR, MANIFEST_IR], options);
+
+test('a service staged after the marker passed it still gets a feature entry', () => {
+  const indexes = manifestIndexes();
+  const specFacts = factsFromDiff({ changes: [] }, indexes);
+  assert.deepEqual(specFacts, []);
+  // The compat report sees the new service, but only as additive rows.
+  const compatFacts = factsFromCompat(
+    { changes: [{ severity: 'additive', category: 'symbol_added', symbol: 'Pipes.list_connected_accounts' }] },
+    specFacts,
+    indexes,
+  );
+  assert.deepEqual(compatFacts, []);
+
+  const facts = factsFromSdkManifest(
+    sdkManifest(VAULT_ROUTES),
+    sdkManifest([...VAULT_ROUTES, ...PIPES_ROUTES]),
+    specFacts,
+    indexes,
+  );
+  assert.deepEqual(
+    facts.map((fact) => [fact.prefix, fact.scope, fact.kind, fact.detail]),
+    [
+      ['feat', 'pipes', 'operation-added', 'Added endpoint `DELETE /pipes/connected_accounts/{id}`.'],
+      ['feat', 'pipes', 'operation-added', 'Added endpoint `GET /pipes/connected_accounts`.'],
+    ],
+  );
+  assert.deepEqual(facts[0].symbols, ['Pipes', 'deleteConnectedAccount']);
+  assert.equal(facts[0].scope_source, 'manifest_service_name');
+
+  const allowed = scopesForServices('Pipes');
+  const entries = entriesFromGroups(groupFacts(facts.filter((fact) => allowed.has(fact.scope))), []);
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].prefix, 'feat');
+  assert.equal(entries[0].scope, 'pipes');
+  assert.equal(entries[0].docs_url, 'https://workos.com/docs/reference/pipes');
+});
+
+test('operations the spec diff already reports are not announced twice', () => {
+  const indexes = manifestIndexes();
+  const specFacts = factsFromDiff(
+    {
+      changes: [
+        { kind: 'operation-added', serviceName: 'Pipes', operationName: 'listConnectedAccounts', classification: 'additive' },
+        { kind: 'service-added', name: 'Vault', classification: 'additive' },
+      ],
+    },
+    indexes,
+  );
+  const facts = factsFromSdkManifest(
+    sdkManifest(['GET /organizations/{id}/audit_logs_retention']),
+    sdkManifest(['GET /organizations/{id}/audit_logs_retention', ...VAULT_ROUTES, ...PIPES_ROUTES]),
+    specFacts,
+    indexes,
+  );
+  // The added Pipes operation and the whole added Vault service stay with the
+  // spec facts; only the operation the diff missed is new here.
+  assert.deepEqual(
+    facts.map((fact) => fact.detail),
+    ['Added endpoint `DELETE /pipes/connected_accounts/{id}`.'],
+  );
+});
+
+test('a renamed path parameter is not a new operation', () => {
+  const facts = factsFromSdkManifest(
+    sdkManifest(['GET /vault/v1/kv', 'GET /vault/v1/kv/{object_id}']),
+    sdkManifest(VAULT_ROUTES),
+    [],
+    manifestIndexes(),
+  );
+  assert.deepEqual(facts, []);
+});
+
+test('nothing is announced without a record of what the SDK held', () => {
+  const indexes = manifestIndexes();
+  const after = sdkManifest([...VAULT_ROUTES, ...PIPES_ROUTES]);
+  // No committed manifest, the workflow's `{}` stand-in, and a manifest that
+  // predates the operations map: none of them say what the SDK had.
+  for (const before of [null, {}, { version: 2, files: [] }, sdkManifest([])]) {
+    assert.deepEqual(factsFromSdkManifest(before, after, [], indexes), []);
+  }
+  // No regenerated manifest to compare with.
+  assert.deepEqual(factsFromSdkManifest(sdkManifest(VAULT_ROUTES), null, [], indexes), []);
+  // A format change would make every key look new.
+  assert.deepEqual(factsFromSdkManifest(sdkManifest(VAULT_ROUTES, 2), sdkManifest([...VAULT_ROUTES, ...PIPES_ROUTES], 3), [], indexes), []);
+});
+
+test('a route the spec does not define is skipped rather than filed under sdk', () => {
+  const facts = factsFromSdkManifest(
+    sdkManifest(VAULT_ROUTES),
+    sdkManifest([...VAULT_ROUTES, 'GET /not/in/the/spec']),
+    [],
+    manifestIndexes(),
+  );
+  assert.deepEqual(facts, []);
+});
+
+test('a remounted operation is filed under its post-mount service', () => {
+  const before = sdkManifest(VAULT_ROUTES);
+  const after = sdkManifest([...VAULT_ROUTES, 'GET /organizations/{id}/audit_logs_retention']);
+  const raw = factsFromSdkManifest(before, after, [], manifestIndexes());
+  assert.equal(raw[0].scope, 'organizations');
+  const resolvedOperations = [
+    { service: 'Organizations', method: 'GET', path: '/organizations/{id}/audit_logs_retention', derivedName: 'get_audit_logs_retention', mountOn: 'AuditLogs' },
+  ];
+  const mounted = factsFromSdkManifest(before, after, [], manifestIndexes({ resolvedOperations }));
+  assert.equal(mounted[0].scope, 'audit_logs');
+  // The symbols stay the IR names the spec facts use.
+  assert.deepEqual(mounted[0].symbols, ['Organizations', 'getAuditLogsRetention']);
+});
+
+test('CLI reads the SDK manifests and scopes the new operations to the staged services', () => {
+  const script = fileURLToPath(new URL('../sdk-release-metadata.mjs', import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'srm-'));
+  try {
+    const file = (name, value) => {
+      const path = join(dir, name);
+      writeFileSync(path, JSON.stringify(value));
+      return path;
+    };
+    const base = [
+      '--diff-report', file('diff.json', { changes: [], behaviorChanges: [], summary: {} }),
+      '--old-ir', file('old-ir.json', MANIFEST_IR),
+      '--new-ir', file('new-ir.json', MANIFEST_IR),
+      '--strict-scopes',
+    ];
+    const manifests = [
+      '--sdk-manifest-before', file('before.json', sdkManifest(VAULT_ROUTES)),
+      '--sdk-manifest-after', file('after.json', sdkManifest([...VAULT_ROUTES, ...PIPES_ROUTES, 'GET /organizations/{id}/audit_logs_retention'])),
+    ];
+    const run = (args) => {
+      const result = spawnSync('node', [script, ...args], { encoding: 'utf8' });
+      assert.equal(result.status, 0, result.stderr);
+      return JSON.parse(result.stdout);
+    };
+
+    // The former behavior: an empty spec diff meant no entries at all.
+    assert.deepEqual(run([...base, '--services', 'Pipes']), []);
+
+    const entries = run([...base, ...manifests, '--services', 'Pipes']);
+    assert.deepEqual(
+      entries.map((entry) => [entry.prefix, entry.scope]),
+      [['feat', 'pipes']],
+    );
+    assert.match(entries[0].description, /GET \/pipes\/connected_accounts/);
+    assert.match(entries[0].description, /DELETE \/pipes\/connected_accounts\/\{id\}/);
+
+    // Full generation keeps every scope the SDK gained operations in.
+    assert.deepEqual(
+      run([...base, ...manifests]).map((entry) => entry.scope),
+      ['organizations', 'pipes'],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A new API tag has no SCOPE_DOC_URLS entry, so --strict-scopes used to fail
+// until a person added one by hand (Protected Resources, PR #308). The spec's
+// `tags[].externalDocs.url` now supplies the link.
+const TAG_DOCS_IR = {
+  services: [
+    {
+      name: 'Gizmos',
+      operations: [
+        { name: 'list', httpMethod: 'get', path: '/gizmos', tags: ['gizmos'] },
+        { name: 'listParts', httpMethod: 'get', path: '/gizmos/{id}/parts', tags: ['gizmos.parts'] },
+      ],
+    },
+    {
+      name: 'Connections',
+      operations: [{ name: 'list', httpMethod: 'get', path: '/connections', tags: ['connections'] }],
+    },
+  ],
+  models: [],
+  enums: [],
+};
+
+const TAG_DOC_URLS = {
+  'gizmos': 'https://workos.com/docs/reference/gizmo',
+  'gizmos.parts': 'https://workos.com/docs/reference/gizmo/part',
+  'connections': 'https://workos.com/docs/reference/connection',
+};
+
+test('tagDocUrlsFromSpec reads externalDocs.url from each tag', () => {
+  assert.deepEqual(
+    tagDocUrlsFromSpec({
+      tags: [
+        { name: 'gizmos', externalDocs: { url: 'https://workos.com/docs/reference/gizmo' } },
+        { name: 'no-docs', description: 'No link.' },
+      ],
+    }),
+    { gizmos: 'https://workos.com/docs/reference/gizmo' },
+  );
+  assert.deepEqual(tagDocUrlsFromSpec(null), {});
+});
+
+test('a scope with no SCOPE_DOC_URLS entry takes the docs link of its least nested tag', () => {
+  const indexes = buildIndexes([null, TAG_DOCS_IR], { tagDocUrls: TAG_DOC_URLS });
+  assert.equal(indexes.scopeDocUrls.get('gizmos'), 'https://workos.com/docs/reference/gizmo');
+
+  const entries = entriesFromGroups(
+    groupFacts(factsFromDiff({ changes: [{ kind: 'service-added', name: 'Gizmos', classification: 'additive' }] }, indexes)),
+    [],
+    indexes,
+  );
+  assert.deepEqual(
+    entries.map(({ scope, docs_url }) => ({ scope, docs_url })),
+    [{ scope: 'gizmos', docs_url: 'https://workos.com/docs/reference/gizmo' }],
+  );
+});
+
+test('a curated SCOPE_DOC_URLS entry wins over the spec tag link', () => {
+  const indexes = buildIndexes([null, TAG_DOCS_IR], { tagDocUrls: TAG_DOC_URLS });
+  const entries = entriesFromGroups(
+    groupFacts(factsFromDiff({ changes: [{ kind: 'service-added', name: 'Connections', classification: 'additive' }] }, indexes)),
+    [],
+    indexes,
+  );
+  assert.deepEqual(
+    entries.map(({ scope, docs_url }) => ({ scope, docs_url })),
+    [{ scope: 'sso', docs_url: 'https://workos.com/docs/reference/sso' }],
+  );
+});
+
+test('CLI --spec gives a new tag its docs link and passes --strict-scopes', () => {
+  const script = fileURLToPath(new URL('../sdk-release-metadata.mjs', import.meta.url));
+  const dir = mkdtempSync(join(tmpdir(), 'srm-'));
+  try {
+    const file = (name, value) => {
+      const path = join(dir, name);
+      writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value));
+      return path;
+    };
+    const args = [
+      script,
+      '--diff-report', file('diff.json', { changes: [{ kind: 'service-added', name: 'Gizmos', classification: 'additive' }] }),
+      '--old-ir', file('old-ir.json', { services: [], models: [], enums: [] }),
+      '--new-ir', file('new-ir.json', TAG_DOCS_IR),
+      '--strict-scopes',
+    ];
+
+    const withoutSpec = spawnSync('node', args, { encoding: 'utf8' });
+    assert.notEqual(withoutSpec.status, 0);
+    assert.match(withoutSpec.stderr, /has no docs_url for scope "gizmos"/);
+
+    const spec = file(
+      'spec.yaml',
+      ['openapi: 3.1.1', 'tags:', '  - name: gizmos', '    externalDocs:', '      url: https://workos.com/docs/reference/gizmo', ''].join('\n'),
+    );
+    const withSpec = spawnSync('node', [...args, '--spec', spec], { encoding: 'utf8' });
+    assert.equal(withSpec.status, 0, withSpec.stderr);
+    assert.deepEqual(
+      JSON.parse(withSpec.stdout).map(({ scope, docs_url }) => ({ scope, docs_url })),
+      [{ scope: 'gizmos', docs_url: 'https://workos.com/docs/reference/gizmo' }],
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A public-client SDK holds a slice of the spec. The spec diff covers all of
+// it, so the facts are limited to what the SDK's manifests record.
+const PUBLIC_IR = {
+  services: [
+    { name: 'SSO', operations: [
+      { name: 'getProfile', httpMethod: 'get', path: '/sso/profile' },
+      { name: 'getProfileAndToken', httpMethod: 'post', path: '/sso/token' },
+    ] },
+    { name: 'Organizations', operations: [{ name: 'create', httpMethod: 'post', path: '/organizations' }] },
+  ],
+  models: [],
+  enums: [],
+};
+const PUBLIC_MANIFEST_BEFORE = {
+  version: 2,
+  publicClient: true,
+  operations: {
+    'GET /sso/profile': { sdkMethod: 'getProfile', service: 'sso' },
+    'POST /sso/token': { sdkMethod: 'getProfileAndToken', service: 'sso' },
+  },
+  files: ['Sources/WorkOS/Models/Profile.swift', 'Sources/WorkOS/Models/SSOTokenResponse.swift'],
+};
+const PUBLIC_MANIFEST_AFTER = {
+  version: 2,
+  publicClient: true,
+  operations: { 'GET /sso/profile': { sdkMethod: 'getProfile', service: 'sso' } },
+  files: [
+    'Sources/WorkOS/Models/Profile.swift',
+    'Sources/WorkOS/Models/MFAFactor.swift',
+    'Sources/WorkOS/Enums/SsoProvider.swift',
+    'Sources/WorkOS/Models/AuthenticateRequestPublicClient.swift',
+  ],
+};
+
+test('factsHeldBySdk keeps the facts a public-client SDK holds and drops the rest', () => {
+  const indexes = buildIndexes([null, PUBLIC_IR]);
+  const facts = [
+    { kind: 'operation-modified', symbols: ['SSO', 'getProfile'] },
+    { kind: 'operation-modified', symbols: ['Organizations', 'create'] },
+    { kind: 'param-default-changed', symbols: ['Organizations', 'create', 'limit'] },
+    { kind: 'operation-modified', symbols: ['Unknown', 'op'] },
+    { kind: 'service-modified', symbols: ['SSO'] },
+    { kind: 'service-added', symbols: ['Vault'] },
+    { kind: 'model-modified', symbols: ['Profile'], modelName: 'Profile' },
+    { kind: 'field-added', symbols: ['MfaFactor', 'qr_code'], modelName: 'MfaFactor' },
+    { kind: 'field-removed', symbols: ['AuthenticateRequest', 'client_secret'], modelName: 'AuthenticateRequest' },
+    { kind: 'value-added', symbols: ['SSOProvider', 'AppleOAuth'], enumName: 'SSOProvider', valueName: 'AppleOAuth' },
+    { kind: 'value-removed', symbols: ['DirectoryState', 'linked'], enumName: 'DirectoryState', valueName: 'linked' },
+    { kind: 'model-removed', symbols: ['Organization'] },
+    { kind: 'enum-added', symbols: ['DirectoryState'] },
+    { kind: 'webhook-added', symbols: ['dsync.activated'] },
+  ];
+
+  assert.deepEqual(
+    factsHeldBySdk(facts, null, PUBLIC_MANIFEST_AFTER, indexes).map((fact) => fact.symbols.join('.')),
+    ['SSO.getProfile', 'Unknown.op', 'SSO', 'Profile', 'MfaFactor.qr_code', 'AuthenticateRequest.client_secret', 'SSOProvider.AppleOAuth'],
+  );
+});
+
+test('factsHeldBySdk keeps a removal of what the public-client SDK held before', () => {
+  const indexes = buildIndexes([PUBLIC_IR, PUBLIC_IR]);
+  const facts = [
+    { kind: 'operation-removed', symbols: ['SSO', 'getProfileAndToken'] },
+    { kind: 'model-removed', symbols: ['SSOTokenResponse'] },
+    { kind: 'operation-removed', symbols: ['Organizations', 'create'] },
+  ];
+
+  // With the committed manifest, the lost operation and its model are the SDK's break.
+  assert.deepEqual(
+    factsHeldBySdk(facts, PUBLIC_MANIFEST_BEFORE, PUBLIC_MANIFEST_AFTER, indexes).map((fact) => fact.symbols.join('.')),
+    ['SSO.getProfileAndToken', 'SSOTokenResponse'],
+  );
+  // Without it, only the regenerated surface is known.
+  assert.deepEqual(factsHeldBySdk(facts, null, PUBLIC_MANIFEST_AFTER, indexes), []);
+});
+
+test('factsHeldBySdk leaves a full-mode manifest, or none, unchanged', () => {
+  const facts = [{ kind: 'model-removed', symbols: ['Organization'] }];
+  assert.equal(factsHeldBySdk(facts, null, { version: 2, operations: {}, files: [] }, EMPTY_INDEXES), facts);
+  assert.equal(factsHeldBySdk(facts, null, null, EMPTY_INDEXES), facts);
+});
+
+test('behaviorChangesHeldBySdk keeps the default flips on operations a public-client SDK holds', () => {
+  const indexes = buildIndexes([null, PUBLIC_IR]);
+  const changes = [
+    { kind: 'param-default-changed', serviceName: 'SSO', operationName: 'getProfile', paramName: 'order' },
+    { kind: 'param-default-changed', serviceName: 'Organizations', operationName: 'create', paramName: 'order' },
+    { kind: 'param-default-changed', serviceName: 'Unknown', operationName: 'op', paramName: 'order' },
+    { kind: 'param-default-changed', paramName: 'order' },
+  ];
+
+  assert.deepEqual(
+    behaviorChangesHeldBySdk(changes, null, PUBLIC_MANIFEST_AFTER, indexes).map((change) => change.serviceName ?? '-'),
+    ['SSO', 'Unknown', '-'],
+  );
+  assert.equal(behaviorChangesHeldBySdk(changes, null, { version: 2, operations: {} }, indexes), changes);
+});
+
+test('sdk-behavior-changes-held.mjs filters stdin for a public-client SDK and passes bad input through', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'behavior-held-'));
+  try {
+    writeFileSync(join(dir, 'after.json'), JSON.stringify(PUBLIC_MANIFEST_AFTER));
+    writeFileSync(join(dir, 'ir.json'), JSON.stringify(PUBLIC_IR));
+    const script = fileURLToPath(new URL('../sdk-behavior-changes-held.mjs', import.meta.url));
+    const input = JSON.stringify([
+      { kind: 'param-default-changed', serviceName: 'SSO', operationName: 'getProfile', paramName: 'order' },
+      { kind: 'param-default-changed', serviceName: 'Organizations', operationName: 'create', paramName: 'order' },
+    ]);
+    const run = (stdin) =>
+      spawnSync(process.execPath, [script, '--sdk-manifest-after', join(dir, 'after.json'), '--new-ir', join(dir, 'ir.json')], {
+        input: stdin,
+        encoding: 'utf8',
+      });
+
+    const kept = run(input);
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.deepEqual(JSON.parse(kept.stdout).map((change) => change.serviceName), ['SSO']);
+
+    const passthrough = run('not json');
+    assert.equal(passthrough.status, 0);
+    assert.equal(passthrough.stdout, 'not json');
+    assert.match(passthrough.stderr, /passing the input through/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
