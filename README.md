@@ -44,6 +44,14 @@ npm run sdk:generate -- --lang python --output ~/workos/sdks/backend/python
 npm run sdk:generate -- --lang php --output ~/workos/sdks/backend/workos-php --baseline-ref v9.4.0
 npm run sdk:generate -- --lang kotlin --output ~/workos/workos-kotlin --baseline-ref v7.4.0 --baseline-mode restore
 
+# The mobile SDKs hold only the operations the spec marks x-public-client,
+# without client_secret (publicClientOmitFields in oagen.config.ts). Their
+# manifests record the mode, so every run against them needs --public-client;
+# .github/sdk-matrix.json sets public_client: true for them and the workflows
+# forward it. A language without an oagen extractor sets compat: false there.
+npm run sdk:generate -- --lang android --output ~/workos/sdks/backend/workos-android --public-client
+npm run sdk:generate -- --lang ios --output ~/workos/sdks/backend/workos-ios --public-client
+
 # Diff the current spec against the last-generated snapshot
 npm run sdk:diff -- --lang python
 

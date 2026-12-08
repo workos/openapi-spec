@@ -154,7 +154,10 @@ jobs:
           language: ${{ matrix.language }}
           sdk-path: ${{ env.SDK_CHECKOUT_PATH }}
 
+      # The compat steps need an `oagen compat-extract` extractor for the
+      # language; sdk-matrix.json sets `compat: false` where there is none.
       - name: Extract baseline SDK snapshot
+        if: matrix.compat != false
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -172,6 +175,10 @@ jobs:
           # or, with baseline_mode "restore", wherever the tag has the method.
           BASELINE_REF: ${{ matrix.baseline_ref || '' }}
           BASELINE_MODE: ${{ matrix.baseline_mode || '' }}
+          # `public_client: true` in sdk-matrix.json: the SDK holds only the
+          # operations marked x-public-client (the mobile SDKs). Its manifest
+          # records the mode, and a full-mode run refuses to write over it.
+          PUBLIC_CLIENT: ${{ matrix.public_client && 'true' || '' }}
         run: |
           # Strip any spaces from the CSV so "Vault, SSO" threads as a single
           # quoted --services value instead of word-splitting into a bogus "SSO"
@@ -182,7 +189,8 @@ jobs:
             --output "$GITHUB_WORKSPACE/${{ env.SDK_CHECKOUT_PATH }}" \
             ${SERVICES:+--services "$SERVICES"} \
             ${BASELINE_REF:+--baseline-ref "$BASELINE_REF"} \
-            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"}
+            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"} \
+            ${PUBLIC_CLIENT:+--public-client}
 
       # Preview only: capture the generated changes as a unified diff so
       # preview_diff_report can render them (mirrors validate-sdks.yml's capture).
@@ -201,6 +209,7 @@ jobs:
               > "$GITHUB_WORKSPACE/openapi-spec/.oagen/${{ matrix.language }}/sdk-code.diff" || true
 
       - name: Extract candidate SDK snapshot
+        if: matrix.compat != false
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -211,6 +220,7 @@ jobs:
 
       - name: SDK compat diff
         id: compat-diff
+        if: matrix.compat != false
         continue-on-error: true
         working-directory: openapi-spec
         run: npm run sdk:compat-diff -- --lang ${{ matrix.language }}

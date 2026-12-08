@@ -3,7 +3,7 @@ description: Install the language runtime and formatter tools needed by an SDK e
 
 inputs:
   language:
-    description: Target language (ruby, python, go, dotnet, php, kotlin)
+    description: Target language (ruby, python, go, dotnet, php, kotlin, android)
     required: true
   sdk-path:
     description: Path to the checked-out SDK repo
@@ -27,6 +27,9 @@ runs:
           dotnet) echo "version=$(grep -Po '(?<=<TargetFramework>net)\d+\.\d+' $(find . -name '*.csproj' -path '*/src/*' | head -1))" >> "$GITHUB_OUTPUT" ;;
           php)    echo "version=$(grep -Po '\"php\":\s*\"\^?\K[\d.]+' composer.json)" >> "$GITHUB_OUTPUT" ;;
           kotlin) echo "version=$(grep -Po '(?<=JavaVersion\.VERSION_)\d+' build.gradle.kts | head -1)" >> "$GITHUB_OUTPUT" ;;
+          # The Android SDK pins its JDK with jvmToolchain(N); the Android SDK
+          # tools come preinstalled on the ubuntu runner image (ANDROID_HOME).
+          android) echo "version=$(grep -Po '(?<=jvmToolchain\()\d+' build.gradle.kts | head -1)" >> "$GITHUB_OUTPUT" ;;
         esac
 
     - name: Setup Ruby
@@ -69,14 +72,14 @@ runs:
         php-version: ${{ steps.sdk-version.outputs.version }}
 
     - name: Setup Java
-      if: inputs.language == 'kotlin'
+      if: inputs.language == 'kotlin' || inputs.language == 'android'
       uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
       with:
         distribution: temurin
         java-version: ${{ steps.sdk-version.outputs.version }}
 
     - name: Setup Gradle
-      if: inputs.language == 'kotlin'
+      if: inputs.language == 'kotlin' || inputs.language == 'android'
       uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v6.1.0
 
     - name: Install SDK formatter tools

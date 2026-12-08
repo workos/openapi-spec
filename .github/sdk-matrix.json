@@ -1,5 +1,11 @@
 [
   {
+    "language": "android",
+    "sdk_repo": "workos/workos-android",
+    "public_client": true,
+    "compat": false
+  },
+  {
     "language": "dotnet",
     "sdk_repo": "workos/workos-dotnet"
   },
@@ -10,7 +16,8 @@
   {
     "language": "ios",
     "sdk_repo": "workos/workos-ios",
-    "runner": "macos-latest"
+    "runner": "macos-latest",
+    "public_client": true
   },
   {
     "language": "kotlin",
