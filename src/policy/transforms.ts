@@ -1,3 +1,4 @@
+import { addMountDocTags } from './mount-docs.js';
 import { toCamelCase } from './naming.js';
 import type { OpenApiDocument } from './types.js';
 
@@ -54,6 +55,13 @@ export function schemaNameTransform(name: string): string {
  * fix can't land in time AND the change is genuinely additive.
  */
 export function transformSpec(spec: OpenApiDocument): OpenApiDocument {
+  // -- SDK class headings -----------------------------------------------------
+  // A class that the mount rules make from two or more tags has no tag with
+  // its name. Give it one, so that the emitters can find its heading (see
+  // mount-docs.ts). This step does not need schemas or paths, so it comes
+  // before the early return below.
+  addMountDocTags(spec);
+
   const components = (spec as { components?: { schemas?: Record<string, Record<string, unknown>> } }).components;
   const schemas = components?.schemas;
   const paths = (spec as { paths?: Record<string, Record<string, unknown>> }).paths;

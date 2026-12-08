@@ -12,7 +12,7 @@ import { defineConfig } from 'tsdown';
  * the repo's build/CI scripts.
  *
  * The barrel at `src/policy/index.ts` consolidates the sub-files
- * (operation-hints, mount-rules, model-hints, transforms, types) into a
+ * (operation-hints, mount-rules, mount-docs, model-hints, transforms, types) into a
  * single published `dist/policy.{mjs,d.mts}` artifact.
  *
  * `services` is a second entry: the generated post-mount service roster

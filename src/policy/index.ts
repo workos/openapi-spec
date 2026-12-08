@@ -20,5 +20,7 @@
 export type { OpenApiDocument, OperationHint, SplitHint } from './types.js';
 export { operationHints } from './operation-hints.js';
 export { mountRules } from './mount-rules.js';
+export type { MountDoc } from './mount-docs.js';
+export { mountDocs } from './mount-docs.js';
 export { modelHints } from './model-hints.js';
 export { nestjsOperationIdTransform, schemaNameTransform, transformSpec } from './transforms.js';
