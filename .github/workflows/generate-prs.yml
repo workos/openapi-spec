@@ -527,6 +527,19 @@ jobs:
           if [ -z "$ROLLUP_TYPE" ]; then
             BREAKING='${{ steps.diff-report.outputs.breaking }}'
             ADDED='${{ steps.diff-report.outputs.added }}'
+            # The counts cover the whole spec. A public-client SDK holds a
+            # slice of it, and every change inside that slice yields a
+            # classified entry above, so an empty entry list means the slice
+            # is unchanged: the counts describe other SDKs' changes and must
+            # not pick this one's release type. Say when they are non-zero,
+            # so a diff kind the classifier does not read is still noticed.
+            if [ "$(jq -r '.publicClient // false' .oagen-manifest.json 2>/dev/null)" = "true" ]; then
+              if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null || [ "${ADDED:-0}" -gt 0 ] 2>/dev/null; then
+                echo "::warning::No classified release entries for this public-client SDK, while oagen diff reports ${BREAKING:-0} breaking and ${ADDED:-0} added change(s) in the whole spec. Those sit outside the SDK's surface, or are of a kind factsFromDiff does not read. Releasing as fix; verify before merge."
+              fi
+              BREAKING=0
+              ADDED=0
+            fi
             if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null; then
               # Reaching this branch means the metadata script classified zero
               # entries, yet oagen diff still reports breaking changes — i.e. a
