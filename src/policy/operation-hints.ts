@@ -17,6 +17,12 @@ export const operationHints: Record<string, OperationHint> = {
   'POST /data-integrations/{provider}/token': { name: 'get_access_token' },
   // The verb heuristic would derive `create_finish`; name it after the action.
   'POST /data-integrations/finish': { name: 'finish_connection' },
+  'GET /organizations/{organizationId}/data_integration_configurations': {
+    mountOn: 'Pipes',
+  },
+  'PUT /organizations/{organizationId}/data_integration_configurations/{slug}': {
+    mountOn: 'Pipes',
+  },
 
   // -- SSO ----------------------------------------------------------------------
   'GET /sso/authorize': {
