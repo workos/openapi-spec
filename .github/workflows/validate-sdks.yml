@@ -448,6 +448,7 @@ jobs:
             --repo "${{ github.repository }}" \
             --code-diff-available "${{ steps.diff-report.outputs.report-exists }}" \
             --pages-url "${{ steps.publish-pages.outputs.pages-url }}" \
+            --matrix .github/sdk-matrix.json \
             --output /tmp/sdk-compat-comment.md
 
       - name: Upsert PR comment

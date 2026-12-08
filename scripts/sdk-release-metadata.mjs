@@ -78,6 +78,11 @@ const SERVICE_SCOPE_OVERRIDES = new Map(
     FeatureFlagsTargets: 'feature_flags',
     MultiFactorAuthChallenges: 'multi_factor_auth',
     OrganizationsApiKeys: 'api_keys',
+    // oagen 0.41.0 keeps the `API` acronym whole, so newer SDKs name the same
+    // services `APIKeys` / `OrganizationsAPIKeys`; `toSnakeCase` turns those
+    // into `apikeys`, which is no scope.
+    APIKeys: 'api_keys',
+    OrganizationsAPIKeys: 'api_keys',
     OrganizationsDataProviders: 'pipes',
     OrganizationsFeatureFlags: 'feature_flags',
     Permissions: 'authorization',
@@ -478,7 +483,9 @@ function scopeFromName(name) {
   if (/ConnectedAccount|DataIntegration|Pipe/.test(name)) return 'pipes';
   if (/SessionAuthenticate/.test(name)) return 'user_management';
   if (/WebhookEndpointEvents|Webhook/.test(name)) return 'webhooks';
-  if (/^(ApiKey|ExpireApiKey|OrganizationApiKey|UserApiKey)/.test(name)) return 'api_keys';
+  // oagen 0.41.0 keeps the `API` acronym whole (`APIKeyCreatedDataOwner`), so
+  // both spellings must match.
+  if (/^(Expire|Organization|User)?(ApiKey|APIKey)/.test(name)) return 'api_keys';
   if (/^(Dsync|Directory)/.test(name)) return 'directory_sync';
   // Unanchored so mid-name radar surfaces (`AuthenticateWithRadarSmsChallengeParams`)
   // resolve to `radar`, matching the `scopeFromFile` `/radar/` rule.
@@ -512,7 +519,7 @@ function scopeFromName(name) {
   if (/^OrganizationDomain/.test(name)) return 'organization_domains';
   if (/^DomainVerification/.test(name)) return 'organization_domains';
   if (/^Organization/.test(name)) return 'organizations';
-  if (/^(AuthenticationFactor|AuthenticationChallenge|ChallengeAuthenticationFactor|MultiFactor|Mfa)/.test(name)) {
+  if (/^(AuthenticationFactor|AuthenticationChallenge|ChallengeAuthenticationFactor|MultiFactor|Mfa|MFA)/.test(name)) {
     return 'multi_factor_auth';
   }
   // Inline `authentication.*_failed` / `authentication.sso_timed_out` event
@@ -1473,7 +1480,39 @@ function compatChangeIsBreaking(change, indexes, forgivenReorders) {
 // `SSO.token`; `ListEventsParams` from the policy-resolved `Events.list_events`
 // when --resolved-ops is supplied). Only symbols invisible to all of those fall
 // back to `sdk`.
-function resolveCompatScope(root, indexes) {
+// The client class per emitter: `Client`, `WorkOS` (Go, PHP, Ruby, .NET) and
+// `WorkOSClient` (Python, Kotlin, Rust). Python's `Async` prefix is stripped
+// before the root is read.
+const CLIENT_ROOTS = new Set(['Client', 'WorkOS', 'WorkOSClient']);
+
+function toPascalCase(value) {
+  return String(value)
+    .replace(/[_-]+([A-Za-z0-9])/g, (_, c) => c.toUpperCase())
+    .replace(/^[a-z]/, (c) => c.toUpperCase());
+}
+
+// A member of the client class is a service accessor (`WorkOS.protectedResources`,
+// `WorkOSClient.pipes_provider`), so an added or removed accessor belongs to
+// the scope of the service it exposes. The merged multi-language report in
+// validate-sdks.yml carries no changed files, so only the name can place it.
+// A member that names no service (`Client.create_token`) returns null and the
+// caller keeps the `client` scope.
+function resolveClientMemberScope(member, indexes) {
+  if (!member) return null;
+  const serviceName = toPascalCase(member);
+  const service = resolveServiceScope(serviceName);
+  if (service.scope !== toSnakeCase(serviceName) || docsUrlForScope(service.scope, indexes)) {
+    return { scope: service.scope, source: `client_${service.source}`, candidates: [service.scope] };
+  }
+  const nameScope = scopeFromName(serviceName);
+  if (nameScope !== 'sdk') return { scope: nameScope, source: 'client_name', candidates: [nameScope] };
+  return null;
+}
+
+function resolveCompatScope(root, indexes, member = '') {
+  if (CLIENT_ROOTS.has(root)) {
+    return resolveClientMemberScope(member, indexes) ?? { scope: 'client', source: 'client', candidates: ['client'] };
+  }
   const serviceScope = resolveServiceScope(root);
   if (serviceScope.scope !== toSnakeCase(root)) {
     return { scope: serviceScope.scope, source: serviceScope.source, candidates: [serviceScope.scope] };
@@ -1483,7 +1522,6 @@ function resolveCompatScope(root, indexes) {
   }
   const nameScope = scopeFromName(root);
   if (nameScope !== 'sdk') return { scope: nameScope, source: 'name', candidates: [nameScope] };
-  if (root === 'Client') return { scope: 'client', source: 'client', candidates: ['client'] };
   const irRefs = [
     ...(indexes?.symbolScopes?.get(`model:${root}`) ?? []),
     ...(indexes?.symbolScopes?.get(`enum:${root}`) ?? []),
@@ -1539,8 +1577,8 @@ export function factsFromCompat(compatReport, _existingFacts, indexes) {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const root = undecorated.split('.')[0];
-    const resolution = resolveCompatScope(root, indexes);
+    const [root, member = ''] = undecorated.split('.');
+    const resolution = resolveCompatScope(root, indexes, member);
     addFact(facts, {
       severity: 'breaking',
       scope: resolution.scope,

@@ -397,6 +397,39 @@ for (const { symbol, scope } of compatSurfaceScopeCases) {
   });
 }
 
+// Spec update #328 regression: the merged multi-language compat report that
+// validate-sdks.yml scope-checks carries client-class accessor symbols as
+// `WorkOS.<accessor>` (Go, PHP, Ruby, .NET) or `WorkOSClient.<accessor>`
+// (Python, Kotlin, Rust), and oagen 0.41.0 keeps the `API` acronym whole.
+// Every one of them reached CI as `sdk`.
+const clientAccessorScopeCases = [
+  { symbol: 'WorkOS.protectedResources', scope: 'protected_resources' },
+  { symbol: 'WorkOSClient.protected_resources', scope: 'protected_resources' },
+  { symbol: 'WorkOS.pipesProvider', scope: 'pipes' },
+  { symbol: 'WorkOSClient.pipes_provider', scope: 'pipes' },
+  { symbol: 'AsyncWorkOSClient.pipes_provider', scope: 'pipes' },
+  { symbol: 'WorkOS.userManagement', scope: 'user_management' },
+  // A member that names no service keeps the client scope.
+  { symbol: 'Client.create_token', scope: 'client' },
+  { symbol: 'APIKeyCreatedDataOwner.organization_id', scope: 'api_keys' },
+  { symbol: 'OrganizationAPIKey.name', scope: 'api_keys' },
+  { symbol: 'MFAChallengeErrorBody.code', scope: 'multi_factor_auth' },
+];
+
+for (const { symbol, scope } of clientAccessorScopeCases) {
+  test(`factsFromCompat resolves ${symbol} to ${scope}, not sdk`, () => {
+    const facts = factsFromCompat(compatBreak(symbol), [], EMPTY_INDEXES);
+    assert.equal(facts.length, 1);
+    assert.equal(facts[0].scope, scope);
+  });
+}
+
+test('publicScopeFromService maps the API-key services in both acronym spellings', () => {
+  assert.equal(publicScopeFromService('ApiKeys'), 'api_keys');
+  assert.equal(publicScopeFromService('APIKeys'), 'api_keys');
+  assert.equal(publicScopeFromService('OrganizationsAPIKeys'), 'api_keys');
+});
+
 // --- IR-backed compat scope resolution (PR #111 regression set) ---
 // The emitters synthesize per-operation parameter models the IR never names
 // (`SSO.token` + query params → `TokenQuery`), and generated model names like

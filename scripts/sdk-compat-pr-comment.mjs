@@ -12,6 +12,7 @@ function parseArgs(argv) {
     repo: '',
     codeDiffAvailable: false,
     pagesUrl: '',
+    matrix: '',
   };
   for (let i = 2; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -29,13 +30,15 @@ function parseArgs(argv) {
       args.codeDiffAvailable = (argv[++i] ?? '') === 'true';
     } else if (arg === '--pages-url') {
       args.pagesUrl = argv[++i] ?? '';
+    } else if (arg === '--matrix') {
+      args.matrix = argv[++i] ?? '';
     } else {
       throw new Error(`Unknown option: ${arg}`);
     }
   }
 
   if (!args.artifactsRoot || !args.output) {
-    throw new Error('Usage: sdk-compat-pr-comment.mjs --artifacts-root <dir> --output <file> [--build-result <result>] [--run-id <id>] [--repo <owner/name>] [--code-diff-available true|false] [--pages-url <url>]');
+    throw new Error('Usage: sdk-compat-pr-comment.mjs --artifacts-root <dir> --output <file> [--build-result <result>] [--run-id <id>] [--repo <owner/name>] [--code-diff-available true|false] [--pages-url <url>] [--matrix <sdk-matrix.json>]');
   }
 
   return args;
@@ -221,16 +224,27 @@ function formatNowState(change, candidateSymbol, manifestEntry) {
   return lines.join('<br>') || '—';
 }
 
-function buildLanguageData(dirPath) {
+// Languages whose matrix entry sets `skip_compat: true` (oagen has no compat
+// extractor for them) upload diagnostics without a compat report on purpose.
+function readSkipCompat(matrixPath) {
+  if (!matrixPath || !exists(matrixPath)) return new Set();
+  const matrix = readJson(matrixPath);
+  return new Set(
+    (Array.isArray(matrix) ? matrix : []).filter((entry) => entry?.skip_compat === true).map((entry) => entry.language),
+  );
+}
+
+function buildLanguageData(dirPath, skipCompat = new Set()) {
   const reportPath = path.join(dirPath, 'compat-report.json');
   const baselinePath = path.join(dirPath, '.oagen-compat-snapshot.json');
   const candidatePath = path.join(dirPath, 'sdk', '.oagen-compat-snapshot.json');
 
   if (!exists(reportPath)) {
-    return {
-      language: inferLanguage(dirPath, null),
-      missing: 'compat-report.json missing',
-    };
+    const language = inferLanguage(dirPath, null);
+    if (skipCompat.has(language)) {
+      return { language, skipped: 'compat check skipped (`skip_compat` in the SDK matrix)' };
+    }
+    return { language, missing: 'compat-report.json missing' };
   }
 
   const report = readJson(reportPath);
@@ -484,10 +498,15 @@ function buildRollup(languageData) {
   const languages = languageData.map((entry) => entry.language).sort();
   const rows = new Map();
   const missingLanguages = [];
+  const skippedLanguages = [];
 
   for (const entry of languageData) {
     if (entry.missing) {
       missingLanguages.push({ language: entry.language, reason: entry.missing });
+      continue;
+    }
+    if (entry.skipped) {
+      skippedLanguages.push({ language: entry.language, reason: entry.skipped });
       continue;
     }
 
@@ -576,6 +595,7 @@ function buildRollup(languageData) {
   return {
     languages,
     missingLanguages,
+    skippedLanguages,
     rows: mergedRows.sort((left, right) => {
       const severityOrder = { breaking: 0, 'soft-risk': 1, additive: 2 };
       const severityDiff = severityOrder[left.severity] - severityOrder[right.severity];
@@ -1091,6 +1111,10 @@ function renderMarkdown(languageData, options) {
       lines.push(`| ${entry.language} | n/a | n/a | n/a |`);
       continue;
     }
+    if (entry.skipped) {
+      lines.push(`| ${entry.language} | skipped | skipped | skipped |`);
+      continue;
+    }
 
     const summary = entry.report.summary ?? { breaking: 0, softRisk: 0, additive: 0 };
     lines.push(`| ${entry.language} | ${summary.breaking} | ${summary.softRisk} | ${summary.additive} |`);
@@ -1102,6 +1126,15 @@ function renderMarkdown(languageData, options) {
     lines.push('');
     for (const missing of rollup.missingLanguages) {
       lines.push(`- ${missing.language}: ${missing.reason}`);
+    }
+  }
+
+  if (rollup.skippedLanguages.length > 0) {
+    lines.push('');
+    lines.push('### Compat check skipped');
+    lines.push('');
+    for (const skipped of rollup.skippedLanguages) {
+      lines.push(`- ${skipped.language}: ${skipped.reason}`);
     }
   }
 
@@ -1192,7 +1225,8 @@ function truncateForComment(markdown, { pagesUrl, runId, repo }) {
 function main() {
   const args = parseArgs(process.argv);
   const artifactDirs = listArtifactDirs(args.artifactsRoot);
-  const languageData = artifactDirs.map(buildLanguageData);
+  const skipCompat = readSkipCompat(args.matrix);
+  const languageData = artifactDirs.map((dirPath) => buildLanguageData(dirPath, skipCompat));
   const markdown = renderMarkdown(languageData, {
     buildResult: args.buildResult,
     runId: args.runId,
