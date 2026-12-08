@@ -154,7 +154,11 @@ jobs:
           language: ${{ matrix.language }}
           sdk-path: ${{ env.SDK_CHECKOUT_PATH }}
 
+      # The compat steps need an `oagen compat-extract` extractor for the
+      # language; sdk-matrix.json sets `skip_compat: true` where there is none
+      # (a positive flag: an absent key reads as null, which equals false).
       - name: Extract baseline SDK snapshot
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -172,6 +176,10 @@ jobs:
           # or, with baseline_mode "restore", wherever the tag has the method.
           BASELINE_REF: ${{ matrix.baseline_ref || '' }}
           BASELINE_MODE: ${{ matrix.baseline_mode || '' }}
+          # `public_client: true` in sdk-matrix.json: the SDK holds only the
+          # operations marked x-public-client (the mobile SDKs). Its manifest
+          # records the mode, and a full-mode run refuses to write over it.
+          PUBLIC_CLIENT: ${{ matrix.public_client && 'true' || '' }}
         run: |
           # Strip any spaces from the CSV so "Vault, SSO" threads as a single
           # quoted --services value instead of word-splitting into a bogus "SSO"
@@ -182,7 +190,8 @@ jobs:
             --output "$GITHUB_WORKSPACE/${{ env.SDK_CHECKOUT_PATH }}" \
             ${SERVICES:+--services "$SERVICES"} \
             ${BASELINE_REF:+--baseline-ref "$BASELINE_REF"} \
-            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"}
+            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"} \
+            ${PUBLIC_CLIENT:+--public-client}
 
       # Preview only: capture the generated changes as a unified diff so
       # preview_diff_report can render them (mirrors validate-sdks.yml's capture).
@@ -201,6 +210,7 @@ jobs:
               > "$GITHUB_WORKSPACE/openapi-spec/.oagen/${{ matrix.language }}/sdk-code.diff" || true
 
       - name: Extract candidate SDK snapshot
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: |
@@ -211,6 +221,7 @@ jobs:
 
       - name: SDK compat diff
         id: compat-diff
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: npm run sdk:compat-diff -- --lang ${{ matrix.language }}
@@ -321,6 +332,16 @@ jobs:
             echo '{"models":[],"enums":[],"services":[]}' > /tmp/current-ir.json
             echo '[]' > /tmp/resolved-ops.json
           fi
+
+          # A public-client SDK holds a slice of the spec. Keep only the default
+          # flips on operations its manifests record, the same limit
+          # sdk-release-metadata.mjs applies to the entries (factsHeldBySdk).
+          # A full-surface SDK's list passes through unchanged. Fails open.
+          BEHAVIOR_CHANGES=$(echo "$BEHAVIOR_CHANGES" | node "$GITHUB_WORKSPACE/openapi-spec/scripts/sdk-behavior-changes-held.mjs" \
+            --sdk-manifest-before /tmp/sdk-manifest-before.json \
+            --sdk-manifest-after .oagen-manifest.json \
+            --old-ir /tmp/previous-ir.json \
+            --new-ir /tmp/current-ir.json)
 
           # SDK-shape compat-diff signal. The spec diff only sees operations,
           # fields, params, models — it is blind to SDK-side reshaping like
@@ -444,6 +465,10 @@ jobs:
           printf '%s' "${ROLLUP_BANG:-}" > /tmp/classify-rollup-bang.txt
           echo "${ENTRY_COUNT:-0}" > /tmp/classify-entry-count.txt
           echo "${BEHAVIOR_COUNT:-0}" > /tmp/classify-behavior-count.txt
+          # Whether the regenerated SDK is a public client, for the compose step:
+          # it runs at the workspace root, where the manifest is not on disk.
+          jq -r '.publicClient // false' .oagen-manifest.json > /tmp/classify-public-client.txt 2>/dev/null \
+            || echo false > /tmp/classify-public-client.txt
 
       - name: Compose PR metadata
         id: classify
@@ -459,6 +484,7 @@ jobs:
           ROLLUP_BANG=$(cat /tmp/classify-rollup-bang.txt)
           ENTRY_COUNT=$(cat /tmp/classify-entry-count.txt)
           BEHAVIOR_COUNT=$(cat /tmp/classify-behavior-count.txt)
+          PUBLIC_CLIENT_SDK=$(cat /tmp/classify-public-client.txt 2>/dev/null || echo false)
 
           # ── Compose final output (behavior changes + deterministic entries) ─
           # Behavior changes (e.g. `feat(authorization)!: change default for
@@ -506,6 +532,19 @@ jobs:
           if [ -z "$ROLLUP_TYPE" ]; then
             BREAKING='${{ steps.diff-report.outputs.breaking }}'
             ADDED='${{ steps.diff-report.outputs.added }}'
+            # The counts cover the whole spec. A public-client SDK holds a
+            # slice of it, and every change inside that slice yields a
+            # classified entry above, so an empty entry list means the slice
+            # is unchanged: the counts describe other SDKs' changes and must
+            # not pick this one's release type. Say when they are non-zero,
+            # so a diff kind the classifier does not read is still noticed.
+            if [ "$PUBLIC_CLIENT_SDK" = "true" ]; then
+              if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null || [ "${ADDED:-0}" -gt 0 ] 2>/dev/null; then
+                echo "::warning::No classified release entries for this public-client SDK, while oagen diff reports ${BREAKING:-0} breaking and ${ADDED:-0} added change(s) in the whole spec. Those sit outside the SDK's surface, or are of a kind factsFromDiff does not read. Releasing as fix; verify before merge."
+              fi
+              BREAKING=0
+              ADDED=0
+            fi
             if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null; then
               # Reaching this branch means the metadata script classified zero
               # entries, yet oagen diff still reports breaking changes — i.e. a

@@ -57,13 +57,13 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "@workos/oagen": "^0.40.0",
-    "@workos/oagen-emitters": "^0.26.0",
-    "diff2html": "^3.8.6",
+    "@workos/oagen": "^0.41.0",
+    "@workos/oagen-emitters": "^0.27.0",
+    "diff2html": "^3.8.12",
     "husky": "^9.1.7",
     "js-yaml": "^5.5.1",
     "openapi-to-postmanv2": "^6.4.6",
-    "tsdown": "^0.23.8",
+    "tsdown": "^0.23.9",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

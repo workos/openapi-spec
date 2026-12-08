@@ -58,6 +58,7 @@ jobs:
       contents: read
     # Per-language runner from sdk-matrix.json — ios needs macOS because the
     # SDK's hand-maintained code imports Apple-only frameworks (CryptoKit).
+    # android builds on Linux: the ubuntu runner image ships the Android SDK.
     runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
@@ -105,7 +106,13 @@ jobs:
           language: ${{ matrix.language }}
           sdk-path: ${{ env.SDK_CHECKOUT_PATH }}
 
+      # The compat steps need an `oagen compat-extract` extractor for the
+      # language. sdk-matrix.json sets `skip_compat: true` where there is none
+      # (android), and the SDK's own CI below is the only check for it. The
+      # flag is positive on purpose: an absent key reads as null, and an
+      # expression such as `matrix.compat != false` is false for null too.
       - name: Extract baseline snapshot
+        if: ${{ !matrix.skip_compat }}
         working-directory: openapi-spec
         run: |
           npm run sdk:compat-extract -- \
@@ -119,12 +126,17 @@ jobs:
           # validation exercises the signatures that will actually ship.
           BASELINE_REF: ${{ matrix.baseline_ref || '' }}
           BASELINE_MODE: ${{ matrix.baseline_mode || '' }}
+          # `public_client: true` in sdk-matrix.json: the SDK holds only the
+          # operations marked x-public-client (the mobile SDKs). Its manifest
+          # records the mode, and a full-mode run refuses to write over it.
+          PUBLIC_CLIENT: ${{ matrix.public_client && 'true' || '' }}
         run: |
           npm run sdk:generate -- \
             --lang ${{ matrix.language }} \
             --output "$GITHUB_WORKSPACE/${{ env.SDK_CHECKOUT_PATH }}" \
             ${BASELINE_REF:+--baseline-ref "$BASELINE_REF"} \
-            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"}
+            ${BASELINE_MODE:+--baseline-mode "$BASELINE_MODE"} \
+            ${PUBLIC_CLIENT:+--public-client}
 
       - name: Run SDK CI
         working-directory: ${{ env.SDK_CHECKOUT_PATH }}
@@ -150,6 +162,7 @@ jobs:
               > "$GITHUB_WORKSPACE/openapi-spec/.oagen/${{ matrix.language }}/sdk-code.diff" || true
 
       - name: Extract candidate snapshot
+        if: ${{ !matrix.skip_compat }}
         working-directory: openapi-spec
         run: |
           npm run sdk:compat-extract -- \
@@ -167,6 +180,7 @@ jobs:
 
       - name: Compat diff
         id: compat-diff
+        if: ${{ !matrix.skip_compat }}
         continue-on-error: true
         working-directory: openapi-spec
         run: npm run sdk:compat-diff -- --lang ${{ matrix.language }}
