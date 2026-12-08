@@ -28,6 +28,11 @@ const nodeOperationOverrides = require('./operationOverrides.node.json') as Reco
 const config: OagenConfig = {
   ...workosEmittersPlugin,
   docUrl: 'https://workos.com/docs',
+  // `oagen generate --public-client` drops these request fields from the
+  // operations it keeps. A public client (a mobile app) holds no client
+  // secret, so the generated authenticate and token methods neither read it
+  // from the configuration nor accept it as a parameter.
+  publicClientOmitFields: ['client_secret'],
   operationIdTransform: nestjsOperationIdTransform,
   schemaNameTransform,
   operationHints,

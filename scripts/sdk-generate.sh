@@ -8,6 +8,7 @@ NAMESPACE=""
 SERVICES=""
 BASELINE_REF=""
 BASELINE_MODE="overlay"
+PUBLIC_CLIENT=""
 EXTRA_ARGS=()
 TMP_SURFACE=""
 TMP_SDK=""
@@ -22,6 +23,7 @@ while [[ $# -gt 0 ]]; do
     --services)  SERVICES="$2";  shift 2 ;;
     --baseline-ref) BASELINE_REF="$2"; shift 2 ;;
     --baseline-mode) BASELINE_MODE="$2"; shift 2 ;;
+    --public-client) PUBLIC_CLIENT="1"; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -50,8 +52,20 @@ if [[ -n "$SERVICES" ]]; then
   fi
 fi
 
+# Public-client generation: forward --public-client to `oagen generate`. The
+# SDK then holds only the operations the spec marks `x-public-client: true`,
+# without the request fields `publicClientOmitFields` names in oagen.config.ts
+# (`client_secret`). The mobile SDKs (android, ios) are generated this way and
+# their manifests record the mode: a full-mode run refuses to write over them,
+# so every caller that targets one of those checkouts must pass the flag.
+# sdk-matrix.json carries it as `public_client: true`, and the workflows
+# forward it from there.
+if [[ -n "$PUBLIC_CLIENT" ]]; then
+  EXTRA_ARGS+=(--public-client)
+fi
+
 if [[ -z "$LANG" ]]; then
-  echo "Usage: sdk-generate.sh --lang <language> --output <path> [--namespace <ns>] [--services <list>] [--baseline-ref <git-ref>] [--baseline-mode overlay|restore]" >&2
+  echo "Usage: sdk-generate.sh --lang <language> --output <path> [--namespace <ns>] [--services <list>] [--baseline-ref <git-ref>] [--baseline-mode overlay|restore] [--public-client]" >&2
   exit 1
 fi
 
