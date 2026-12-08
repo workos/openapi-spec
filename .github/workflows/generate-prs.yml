@@ -465,6 +465,10 @@ jobs:
           printf '%s' "${ROLLUP_BANG:-}" > /tmp/classify-rollup-bang.txt
           echo "${ENTRY_COUNT:-0}" > /tmp/classify-entry-count.txt
           echo "${BEHAVIOR_COUNT:-0}" > /tmp/classify-behavior-count.txt
+          # Whether the regenerated SDK is a public client, for the compose step:
+          # it runs at the workspace root, where the manifest is not on disk.
+          jq -r '.publicClient // false' .oagen-manifest.json > /tmp/classify-public-client.txt 2>/dev/null \
+            || echo false > /tmp/classify-public-client.txt
 
       - name: Compose PR metadata
         id: classify
@@ -480,6 +484,7 @@ jobs:
           ROLLUP_BANG=$(cat /tmp/classify-rollup-bang.txt)
           ENTRY_COUNT=$(cat /tmp/classify-entry-count.txt)
           BEHAVIOR_COUNT=$(cat /tmp/classify-behavior-count.txt)
+          PUBLIC_CLIENT_SDK=$(cat /tmp/classify-public-client.txt 2>/dev/null || echo false)
 
           # ── Compose final output (behavior changes + deterministic entries) ─
           # Behavior changes (e.g. `feat(authorization)!: change default for
@@ -533,7 +538,7 @@ jobs:
             # is unchanged: the counts describe other SDKs' changes and must
             # not pick this one's release type. Say when they are non-zero,
             # so a diff kind the classifier does not read is still noticed.
-            if [ "$(jq -r '.publicClient // false' .oagen-manifest.json 2>/dev/null)" = "true" ]; then
+            if [ "$PUBLIC_CLIENT_SDK" = "true" ]; then
               if [ "${BREAKING:-0}" -gt 0 ] 2>/dev/null || [ "${ADDED:-0}" -gt 0 ] 2>/dev/null; then
                 echo "::warning::No classified release entries for this public-client SDK, while oagen diff reports ${BREAKING:-0} breaking and ${ADDED:-0} added change(s) in the whole spec. Those sit outside the SDK's surface, or are of a kind factsFromDiff does not read. Releasing as fix; verify before merge."
               fi
