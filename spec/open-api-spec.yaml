@@ -11573,7 +11573,7 @@ paths:
                 $ref: '#/components/schemas/ErrorBody'
       summary: List providers for an organization
       tags:
-        - pipes.provider
+        - pipes
   /organizations/{organizationId}/data_integration_configurations/{slug}:
     put:
       description: >-
@@ -11658,7 +11658,7 @@ paths:
                 $ref: '#/components/schemas/ErrorBody'
       summary: Configure a provider for an organization
       tags:
-        - pipes.provider
+        - pipes
   /organizations/{organizationId}/feature-flags:
     get:
       description: Get a list of all enabled feature flags for an organization.
@@ -22180,10 +22180,6 @@ tags:
     description: Data integration endpoints.
     externalDocs:
       url: https://workos.com/docs/reference/pipes
-  - name: pipes.provider
-    description: Manage organization-scoped provider configurations.
-    externalDocs:
-      url: https://workos.com/docs/reference/pipes/provider
   - name: platform.teams
     description: Manage teams for platforms.
     externalDocs:
