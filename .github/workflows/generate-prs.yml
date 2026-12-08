@@ -333,6 +333,16 @@ jobs:
             echo '[]' > /tmp/resolved-ops.json
           fi
 
+          # A public-client SDK holds a slice of the spec. Keep only the default
+          # flips on operations its manifests record, the same limit
+          # sdk-release-metadata.mjs applies to the entries (factsHeldBySdk).
+          # A full-surface SDK's list passes through unchanged. Fails open.
+          BEHAVIOR_CHANGES=$(echo "$BEHAVIOR_CHANGES" | node "$GITHUB_WORKSPACE/openapi-spec/scripts/sdk-behavior-changes-held.mjs" \
+            --sdk-manifest-before /tmp/sdk-manifest-before.json \
+            --sdk-manifest-after .oagen-manifest.json \
+            --old-ir /tmp/previous-ir.json \
+            --new-ir /tmp/current-ir.json)
+
           # SDK-shape compat-diff signal. The spec diff only sees operations,
           # fields, params, models — it is blind to SDK-side reshaping like
           # service splits, accessor renames, or *Json → bare model

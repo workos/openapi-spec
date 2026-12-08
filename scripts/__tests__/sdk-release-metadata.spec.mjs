@@ -18,6 +18,7 @@ import {
   scopesForServices,
   tagDocUrlsFromSpec,
   factsHeldBySdk,
+  behaviorChangesHeldBySdk,
 } from '../sdk-release-metadata.mjs';
 
 // factsFromDiff only reaches indexes.symbolScopes (scope resolution) for the
@@ -1319,47 +1320,128 @@ test('CLI --spec gives a new tag its docs link and passes --strict-scopes', () =
 });
 
 // A public-client SDK holds a slice of the spec. The spec diff covers all of
-// it, so the facts are limited to what the regenerated manifest records.
+// it, so the facts are limited to what the SDK's manifests record.
+const PUBLIC_IR = {
+  services: [
+    { name: 'SSO', operations: [
+      { name: 'getProfile', httpMethod: 'get', path: '/sso/profile' },
+      { name: 'getProfileAndToken', httpMethod: 'post', path: '/sso/token' },
+    ] },
+    { name: 'Organizations', operations: [{ name: 'create', httpMethod: 'post', path: '/organizations' }] },
+  ],
+  models: [],
+  enums: [],
+};
+const PUBLIC_MANIFEST_BEFORE = {
+  version: 2,
+  publicClient: true,
+  operations: {
+    'GET /sso/profile': { sdkMethod: 'getProfile', service: 'sso' },
+    'POST /sso/token': { sdkMethod: 'getProfileAndToken', service: 'sso' },
+  },
+  files: ['Sources/WorkOS/Models/Profile.swift', 'Sources/WorkOS/Models/SSOTokenResponse.swift'],
+};
+const PUBLIC_MANIFEST_AFTER = {
+  version: 2,
+  publicClient: true,
+  operations: { 'GET /sso/profile': { sdkMethod: 'getProfile', service: 'sso' } },
+  files: [
+    'Sources/WorkOS/Models/Profile.swift',
+    'Sources/WorkOS/Models/MFAFactor.swift',
+    'Sources/WorkOS/Enums/SsoProvider.swift',
+    'Sources/WorkOS/Models/AuthenticateRequestPublicClient.swift',
+  ],
+};
+
 test('factsHeldBySdk keeps the facts a public-client SDK holds and drops the rest', () => {
-  const indexes = buildIndexes([
-    null,
-    {
-      services: [
-        { name: 'SSO', operations: [{ name: 'getProfile', httpMethod: 'get', path: '/sso/profile' }] },
-        { name: 'Organizations', operations: [{ name: 'create', httpMethod: 'post', path: '/organizations' }] },
-      ],
-      models: [],
-      enums: [],
-    },
-  ]);
-  const manifest = {
-    version: 2,
-    publicClient: true,
-    operations: { 'GET /sso/profile': { sdkMethod: 'getProfile', service: 'sso' } },
-    files: ['Sources/WorkOS/Models/Profile.swift', 'Sources/WorkOS/Models/MFAFactor.swift', 'Sources/WorkOS/Models/AuthenticateRequestPublicClient.swift'],
-  };
+  const indexes = buildIndexes([null, PUBLIC_IR]);
   const facts = [
     { kind: 'operation-modified', symbols: ['SSO', 'getProfile'] },
     { kind: 'operation-modified', symbols: ['Organizations', 'create'] },
     { kind: 'param-default-changed', symbols: ['Organizations', 'create', 'limit'] },
+    { kind: 'operation-modified', symbols: ['Unknown', 'op'] },
     { kind: 'service-modified', symbols: ['SSO'] },
     { kind: 'service-added', symbols: ['Vault'] },
     { kind: 'model-modified', symbols: ['Profile'], modelName: 'Profile' },
     { kind: 'field-added', symbols: ['MfaFactor', 'qr_code'], modelName: 'MfaFactor' },
     { kind: 'field-removed', symbols: ['AuthenticateRequest', 'client_secret'], modelName: 'AuthenticateRequest' },
+    { kind: 'value-added', symbols: ['SSOProvider', 'AppleOAuth'], enumName: 'SSOProvider', valueName: 'AppleOAuth' },
+    { kind: 'value-removed', symbols: ['DirectoryState', 'linked'], enumName: 'DirectoryState', valueName: 'linked' },
     { kind: 'model-removed', symbols: ['Organization'] },
     { kind: 'enum-added', symbols: ['DirectoryState'] },
     { kind: 'webhook-added', symbols: ['dsync.activated'] },
   ];
 
   assert.deepEqual(
-    factsHeldBySdk(facts, manifest, indexes).map((fact) => fact.symbols.join('.')),
-    ['SSO.getProfile', 'SSO', 'Profile', 'MfaFactor.qr_code', 'AuthenticateRequest.client_secret'],
+    factsHeldBySdk(facts, null, PUBLIC_MANIFEST_AFTER, indexes).map((fact) => fact.symbols.join('.')),
+    ['SSO.getProfile', 'Unknown.op', 'SSO', 'Profile', 'MfaFactor.qr_code', 'AuthenticateRequest.client_secret', 'SSOProvider.AppleOAuth'],
   );
+});
+
+test('factsHeldBySdk keeps a removal of what the public-client SDK held before', () => {
+  const indexes = buildIndexes([PUBLIC_IR, PUBLIC_IR]);
+  const facts = [
+    { kind: 'operation-removed', symbols: ['SSO', 'getProfileAndToken'] },
+    { kind: 'model-removed', symbols: ['SSOTokenResponse'] },
+    { kind: 'operation-removed', symbols: ['Organizations', 'create'] },
+  ];
+
+  // With the committed manifest, the lost operation and its model are the SDK's break.
+  assert.deepEqual(
+    factsHeldBySdk(facts, PUBLIC_MANIFEST_BEFORE, PUBLIC_MANIFEST_AFTER, indexes).map((fact) => fact.symbols.join('.')),
+    ['SSO.getProfileAndToken', 'SSOTokenResponse'],
+  );
+  // Without it, only the regenerated surface is known.
+  assert.deepEqual(factsHeldBySdk(facts, null, PUBLIC_MANIFEST_AFTER, indexes), []);
 });
 
 test('factsHeldBySdk leaves a full-mode manifest, or none, unchanged', () => {
   const facts = [{ kind: 'model-removed', symbols: ['Organization'] }];
-  assert.equal(factsHeldBySdk(facts, { version: 2, operations: {}, files: [] }, EMPTY_INDEXES), facts);
-  assert.equal(factsHeldBySdk(facts, null, EMPTY_INDEXES), facts);
+  assert.equal(factsHeldBySdk(facts, null, { version: 2, operations: {}, files: [] }, EMPTY_INDEXES), facts);
+  assert.equal(factsHeldBySdk(facts, null, null, EMPTY_INDEXES), facts);
+});
+
+test('behaviorChangesHeldBySdk keeps the default flips on operations a public-client SDK holds', () => {
+  const indexes = buildIndexes([null, PUBLIC_IR]);
+  const changes = [
+    { kind: 'param-default-changed', serviceName: 'SSO', operationName: 'getProfile', paramName: 'order' },
+    { kind: 'param-default-changed', serviceName: 'Organizations', operationName: 'create', paramName: 'order' },
+    { kind: 'param-default-changed', serviceName: 'Unknown', operationName: 'op', paramName: 'order' },
+    { kind: 'param-default-changed', paramName: 'order' },
+  ];
+
+  assert.deepEqual(
+    behaviorChangesHeldBySdk(changes, null, PUBLIC_MANIFEST_AFTER, indexes).map((change) => change.serviceName ?? '-'),
+    ['SSO', 'Unknown', '-'],
+  );
+  assert.equal(behaviorChangesHeldBySdk(changes, null, { version: 2, operations: {} }, indexes), changes);
+});
+
+test('sdk-behavior-changes-held.mjs filters stdin for a public-client SDK and passes bad input through', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'behavior-held-'));
+  try {
+    writeFileSync(join(dir, 'after.json'), JSON.stringify(PUBLIC_MANIFEST_AFTER));
+    writeFileSync(join(dir, 'ir.json'), JSON.stringify(PUBLIC_IR));
+    const script = fileURLToPath(new URL('../sdk-behavior-changes-held.mjs', import.meta.url));
+    const input = JSON.stringify([
+      { kind: 'param-default-changed', serviceName: 'SSO', operationName: 'getProfile', paramName: 'order' },
+      { kind: 'param-default-changed', serviceName: 'Organizations', operationName: 'create', paramName: 'order' },
+    ]);
+    const run = (stdin) =>
+      spawnSync(process.execPath, [script, '--sdk-manifest-after', join(dir, 'after.json'), '--new-ir', join(dir, 'ir.json')], {
+        input: stdin,
+        encoding: 'utf8',
+      });
+
+    const kept = run(input);
+    assert.equal(kept.status, 0, kept.stderr);
+    assert.deepEqual(JSON.parse(kept.stdout).map((change) => change.serviceName), ['SSO']);
+
+    const passthrough = run('not json');
+    assert.equal(passthrough.status, 0);
+    assert.equal(passthrough.stdout, 'not json');
+    assert.match(passthrough.stderr, /passing the input through/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -137,7 +137,8 @@ Inputs:
                          reached the spec before the diff window opened.
                          When the regenerated manifest records a public-client
                          SDK (publicClient: true), spec changes to operations,
-                         models and enums the SDK does not hold are left out.
+                         models and enums the SDK holds in neither manifest
+                         are left out: a public SDK holds a slice of the spec.
   --services <csv>       Optional comma-separated post-mount service names (the
                          batch's staged scope). Restricts entries to those
                          services' scopes so the title/notes describe only what
@@ -1617,65 +1618,104 @@ export function factsFromSdkManifest(manifestBefore, manifestAfter, specFacts, i
   return facts;
 }
 
-// Facts a public-client SDK can carry. The spec diff covers the whole spec,
-// but `oagen generate --public-client` writes only the operations marked
-// x-public-client and the models and enums they reach, and the regenerated
-// manifest records that surface (`publicClient: true`, `operations` by route,
-// `files` by path). A change to an operation the SDK never generated must not
-// reach its changelog or decide its version bump.
-//
-// A fact on an operation (operation-*, response, request body, errors,
-// parameters) is kept when its route is held. A fact on a service is kept
-// when a held route belongs to that service. A fact on a model, an enum or a
-// field is kept when the SDK writes a file of that name, compared without case
-// because the emitters restyle acronyms per language (`MFA` → `Mfa`), or the
-// `<Name>PublicClient` copy the narrowing makes of a shared request model.
-// A fact whose operation or symbol cannot be resolved is kept, so an unknown
-// shape never silences a real change. Every other kind (webhooks, callbacks)
-// is outside a public client's surface and is dropped. A full-mode manifest,
-// or none, returns the facts unchanged.
-export function factsHeldBySdk(facts, manifestAfter, indexes) {
-  if (manifestAfter?.publicClient !== true) return facts;
-  const heldRoutes = manifestRoutes(manifestAfter);
-  const heldServices = new Set();
-  for (const route of heldRoutes) {
-    const owner = indexes?.operationByRoute?.get(route);
-    if (owner?.serviceName) heldServices.add(owner.serviceName);
+// The surface a public-client SDK holds, read from its manifests. `oagen
+// generate --public-client` writes only the operations marked x-public-client
+// and the models and enums they reach, and the regenerated manifest records
+// that surface (`publicClient: true`, `operations` by route, `files` by path).
+// The committed manifest, when it records a public client too, says what the
+// SDK held before: an operation the SDK loses in this generation is in that
+// one only, and its removal is a break the SDK's users see. Null for a
+// full-surface SDK, whose facts need no limit.
+function publicClientSurface(manifestBefore, manifestAfter, indexes) {
+  if (manifestAfter?.publicClient !== true) return null;
+  const manifests = [manifestAfter];
+  if (manifestBefore?.publicClient === true) manifests.push(manifestBefore);
+  const routes = new Set();
+  const services = new Set();
+  const files = new Set();
+  for (const manifest of manifests) {
+    for (const route of manifestRoutes(manifest)) {
+      routes.add(route);
+      const owner = indexes?.operationByRoute?.get(route);
+      if (owner?.serviceName) services.add(owner.serviceName);
+    }
+    for (const file of manifest.files ?? []) {
+      files.add(
+        String(file)
+          .split('/')
+          .pop()
+          .replace(/\.[^.]+$/, '')
+          .toLowerCase(),
+      );
+    }
   }
-  const heldFiles = new Set(
-    (manifestAfter.files ?? []).map((file) =>
-      String(file)
-        .split('/')
-        .pop()
-        .replace(/\.[^.]+$/, '')
-        .toLowerCase(),
-    ),
-  );
-  const holdsSymbol = (name) => {
-    if (!name || heldFiles.size === 0) return true;
-    const lower = String(name).toLowerCase();
-    return heldFiles.has(lower) || heldFiles.has(`${lower}publicclient`);
-  };
+  return { routes, services, files };
+}
 
+// Whether the surface holds an operation named by its IR service and
+// operation names. Null when neither IR names the operation, so the caller
+// can keep a fact it cannot place rather than drop a real change.
+function surfaceHoldsOperation(surface, serviceName, operationName, indexes) {
+  const operation = indexes?.operationByKey?.get(`${serviceName}.${operationName}`);
+  if (!operation) return null;
+  if (!operation.httpMethod || !operation.path) return true;
+  return surface.routes.has(routeIdentity(operation.httpMethod, operation.path));
+}
+
+// Whether the surface writes a file of this model or enum name. Compared
+// without case because the emitters restyle acronyms per language (`MFA` →
+// `Mfa`), and the `<Name>PublicClient` copy the narrowing makes of a request
+// model a response also uses counts for the original name.
+function surfaceHoldsSymbol(surface, name) {
+  if (!name || surface.files.size === 0) return true;
+  const lower = String(name).toLowerCase();
+  return surface.files.has(lower) || surface.files.has(`${lower}publicclient`);
+}
+
+// Facts a public-client SDK can carry. The spec diff covers the whole spec,
+// but the SDK holds a slice of it, so a change to an operation the SDK never
+// generated must not reach its changelog or decide its version bump.
+//
+// A fact on a model, an enum, a field or an enum value is kept when the SDK
+// writes a file of that name (before or after this generation). A fact on a
+// service is kept when a held route belongs to it. A fact on an operation
+// (operation-*, response, request body, errors, parameters) is kept when its
+// route is held. A fact whose operation neither IR names is kept, so an
+// unknown shape never silences a real change. Webhook and callback facts are
+// outside a public client's surface. A full-surface SDK's facts are returned
+// unchanged.
+export function factsHeldBySdk(facts, manifestBefore, manifestAfter, indexes) {
+  const surface = publicClientSurface(manifestBefore, manifestAfter, indexes);
+  if (!surface) return facts;
   return facts.filter((fact) => {
     const kind = String(fact.kind ?? '');
     const [first, second] = fact.symbols ?? [];
-    const operation = second ? indexes?.operationByKey?.get(`${first}.${second}`) : null;
-    if (operation) {
-      if (!operation.httpMethod || !operation.path) return true;
-      return heldRoutes.has(routeIdentity(operation.httpMethod, operation.path));
+    if (kind.startsWith('webhook-') || kind.startsWith('callback-')) return false;
+    if (fact.modelName || fact.enumName) return surfaceHoldsSymbol(surface, fact.modelName ?? fact.enumName);
+    if (kind.startsWith('model-') || kind.startsWith('enum-') || kind.startsWith('value-')) {
+      return surfaceHoldsSymbol(surface, first);
     }
-    if (kind.startsWith('operation-') || kind.startsWith('param-') || kind.endsWith('-changed')) {
-      // An operation fact whose operation neither IR names: keep it.
-      if (!kind.startsWith('model-') && !kind.startsWith('field-') && !kind.startsWith('enum-')) return true;
+    if (kind.startsWith('service-')) return surface.services.size === 0 || surface.services.has(first);
+    if (second) {
+      const held = surfaceHoldsOperation(surface, first, second, indexes);
+      if (held !== null) return held;
     }
-    if (kind.startsWith('service-')) {
-      return heldServices.size === 0 || heldServices.has(first);
-    }
-    if (kind.startsWith('model-') || kind.startsWith('field-') || kind.startsWith('enum-')) {
-      return holdsSymbol(fact.modelName ?? first);
-    }
-    return false;
+    return true;
+  });
+}
+
+// The `oagen diff` behavior changes (server-default flips) a public-client SDK
+// can carry. generate-prs.yml renders these into forced major-bump lines on
+// its own, outside the facts above, so they need the same limit: a flip on an
+// operation the SDK never generated is not its break. A change that names no
+// operation, or one neither IR names, is kept. A full-surface SDK's changes
+// are returned unchanged.
+export function behaviorChangesHeldBySdk(behaviorChanges, manifestBefore, manifestAfter, indexes) {
+  const surface = publicClientSurface(manifestBefore, manifestAfter, indexes);
+  if (!surface) return behaviorChanges;
+  return behaviorChanges.filter((change) => {
+    if (!change?.serviceName || !change?.operationName) return true;
+    return surfaceHoldsOperation(surface, change.serviceName, change.operationName, indexes) ?? true;
   });
 }
 
@@ -1958,16 +1998,12 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
 
     const tagDocUrls = readTagDocUrls(args.spec ?? args._specPath);
     const indexes = buildIndexes([oldIr, newIr], { resolvedOperations, tagDocUrls });
+    const manifestBefore = readJson(args['sdk-manifest-before'], null);
     const manifestAfter = readJson(args['sdk-manifest-after'], null);
     // A public-client SDK holds a slice of the spec; the diff covers all of it.
-    const specFacts = factsHeldBySdk(factsFromDiff(diffReport, indexes), manifestAfter, indexes);
+    const specFacts = factsHeldBySdk(factsFromDiff(diffReport, indexes), manifestBefore, manifestAfter, indexes);
     const compatFacts = factsFromCompat(compatReport, specFacts, indexes);
-    const manifestFacts = factsFromSdkManifest(
-      readJson(args['sdk-manifest-before'], null),
-      manifestAfter,
-      specFacts,
-      indexes,
-    );
+    const manifestFacts = factsFromSdkManifest(manifestBefore, manifestAfter, specFacts, indexes);
     // Scope the changelog to the batch's staged services (when given), so the
     // title/notes never describe an out-of-scope change that drifted into the
     // spec diff between staging and generation.
