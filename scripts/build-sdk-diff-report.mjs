@@ -9,6 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const TEST_PATTERNS = {
   dotnet: [/(^|\/)Tests?\//, /Tests?\.cs$/i, /\.Tests?\.csproj$/i],
+  elixir: [/(^|\/)test\//],
   go: [/_test\.go$/],
   kotlin: [/(^|\/)src\/test\//, /Test\.kt$/, /Tests\.kt$/],
   php: [/(^|\/)tests?\//i],

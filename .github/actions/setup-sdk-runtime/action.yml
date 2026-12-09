@@ -3,7 +3,7 @@ description: Install the language runtime and formatter tools needed by an SDK e
 
 inputs:
   language:
-    description: Target language (ruby, python, go, dotnet, php, kotlin, android)
+    description: Target language (ruby, python, go, dotnet, php, kotlin, android, elixir)
     required: true
   sdk-path:
     description: Path to the checked-out SDK repo
@@ -30,6 +30,21 @@ runs:
           # The Android SDK pins its JDK with jvmToolchain(N); the Android SDK
           # tools come preinstalled on the ubuntu runner image (ANDROID_HOME).
           android) echo "version=$(grep -Po '(?<=jvmToolchain\()\d+' build.gradle.kts | head -1)" >> "$GITHUB_OUTPUT" ;;
+          # Elixir: the output of `mix format` depends on the Elixir version, and
+          # the "Format & Credo" job of the SDK checks the generated code. Use the
+          # Elixir and OTP versions of that job (the `env` block of lint.yml).
+          # setup-beam installs no Elixir when the version is empty, so stop here
+          # if lint.yml does not give the two versions.
+          elixir)
+            elixir_version="$(grep -Po "ELIXIR_VERSION:\s*['\"]?\K[\d.]+" .github/workflows/lint.yml | head -1 || true)"
+            otp_version="$(grep -Po "OTP_VERSION:\s*['\"]?\K[\d.]+" .github/workflows/lint.yml | head -1 || true)"
+            if [ -z "$elixir_version" ] || [ -z "$otp_version" ]; then
+              echo "::error::Could not read ELIXIR_VERSION and OTP_VERSION from .github/workflows/lint.yml of the SDK"
+              exit 1
+            fi
+            echo "version=$elixir_version" >> "$GITHUB_OUTPUT"
+            echo "otp-version=$otp_version" >> "$GITHUB_OUTPUT"
+            ;;
         esac
 
     - name: Setup Ruby
@@ -81,6 +96,13 @@ runs:
     - name: Setup Gradle
       if: inputs.language == 'kotlin' || inputs.language == 'android'
       uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v6.1.0
+
+    - name: Setup Elixir
+      if: inputs.language == 'elixir'
+      uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+      with:
+        elixir-version: ${{ steps.sdk-version.outputs.version }}
+        otp-version: ${{ steps.sdk-version.outputs.otp-version }}
 
     - name: Install SDK formatter tools
       working-directory: ${{ inputs.sdk-path }}
