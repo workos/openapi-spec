@@ -15088,8 +15088,9 @@ paths:
           in: path
           description: >-
             Identifies the application making the request to the WorkOS server.
-            You can obtain your client ID from the [API
-            Keys](https://dashboard.workos.com/api-keys) page in the dashboard.
+            You can find your client ID on the
+            [Applications](https://dashboard.workos.com/applications) page in
+            the dashboard.
           schema:
             type: string
             example: client_01HXYZ123456789ABCDEFGHIJ
