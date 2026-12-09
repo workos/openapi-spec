@@ -21878,6 +21878,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WebhookEndpointJson'
+        '403':
+          description: The API key cannot read one of the event types in `events`.
+          content:
+            application/json:
+              schema:
+                $ref: >-
+                  #/components/schemas/InsufficientScopeErrorBodyWithRequiredScope
         '409':
           description: A Webhook Endpoint with the same endpoint URL already exists.
           content:
@@ -21948,6 +21955,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/WebhookEndpointJson'
+        '403':
+          description: The API key cannot read one of the event types in `events`.
+          content:
+            application/json:
+              schema:
+                $ref: >-
+                  #/components/schemas/InsufficientScopeErrorBodyWithRequiredScope
         '404':
           description: Webhook endpoint not found.
           content:
@@ -26917,6 +26931,7 @@ components:
         - id_token_signature_algorithm_not_supported
         - idp_metadata_fetch_failed
         - incomplete_saml_options
+        - insufficient_scope
         - invalid_agent_access_token
         - invalid_certificate
         - invalid_claim
@@ -27587,6 +27602,27 @@ components:
         - code
         - message
         - email_completion_token
+    InsufficientScopeErrorBodyWithRequiredScope:
+      type: object
+      properties:
+        code:
+          type: string
+          const: insufficient_scope
+          description: The error code identifying the type of error.
+          example: insufficient_scope
+        message:
+          type: string
+          description: A human-readable description of the error.
+          example: Request could not be processed.
+        required_scope:
+          type: string
+          description: >-
+            The scope the API key needs for this request. Absent when no scope
+            would allow it.
+          example: users:read
+      required:
+        - code
+        - message
     UnauthorizedErrorBody:
       type: object
       properties:
@@ -50618,7 +50654,9 @@ components:
           example: https://example.com/webhooks
         secret:
           type: string
-          description: The secret used to sign webhook payloads.
+          description: >-
+            The secret used to sign webhook payloads. A scoped API key receives
+            it only in the response that creates the endpoint.
           example: whsec_0FWAiVGkEfGBqqsJH4aNAGBJ4
         status:
           type: string
@@ -50649,7 +50687,6 @@ components:
         - object
         - id
         - endpoint_url
-        - secret
         - status
         - events
         - created_at
