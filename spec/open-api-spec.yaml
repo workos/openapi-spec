@@ -21899,6 +21899,7 @@ paths:
               schema:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidUrlErrorBody'
+                  - $ref: '#/components/schemas/DeprecatedEventsErrorBody'
                   - $ref: >-
                       #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
       summary: Create a Webhook Endpoint
@@ -21982,6 +21983,7 @@ paths:
               schema:
                 anyOf:
                   - $ref: '#/components/schemas/InvalidUrlErrorBody'
+                  - $ref: '#/components/schemas/DeprecatedEventsErrorBody'
                   - $ref: >-
                       #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
       summary: Update a Webhook Endpoint
@@ -26887,6 +26889,7 @@ components:
         - connection_type_or_options_required
         - daily_quota_exceeded
         - default_redirect_uri_required
+        - deprecated_events
         - directory_sync_disabled
         - directory_sync_in_progress
         - directory_sync_rate_limited
@@ -28510,6 +28513,16 @@ components:
           description: The error code identifying the type of error.
           example: invalid_url
           const: invalid_url
+        message: *ref_29
+      required: *ref_30
+    DeprecatedEventsErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: deprecated_events
+          const: deprecated_events
         message: *ref_29
       required: *ref_30
     Actor:
