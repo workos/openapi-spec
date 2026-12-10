@@ -7830,9 +7830,7 @@ paths:
         '401':
           description: Unauthorized
         '404':
-          description: >-
-            Organization-owned data integrations are not available for this
-            environment.
+          description: The specified organization was not found.
           content:
             application/json:
               schema:
@@ -12425,7 +12423,6 @@ paths:
       summary: Get an organization connected account
       tags:
         - organizations.data-providers
-      x-feature-flag: pipes-org-integrations
     delete:
       description: >-
         Disconnects the organization's account for the provider, including
@@ -12506,7 +12503,6 @@ paths:
       summary: Delete an organization connected account
       tags:
         - organizations.data-providers
-      x-feature-flag: pipes-org-integrations
     post:
       description: >-
         Imports an organization-owned [connected
@@ -12642,7 +12638,6 @@ paths:
       summary: Import an organization connected account
       tags:
         - organizations.data-providers
-      x-feature-flag: pipes-org-integrations
     put:
       description: >-
         Updates an organization's [connected
@@ -12767,7 +12762,6 @@ paths:
       summary: Update an organization connected account
       tags:
         - organizations.data-providers
-      x-feature-flag: pipes-org-integrations
   /organizations/{organization_id}/data_providers:
     get:
       description: >-
@@ -12861,7 +12855,6 @@ paths:
       summary: List providers for an organization
       tags:
         - organizations.data-providers
-      x-feature-flag: pipes-org-integrations
   /organizations/{organization_id}/issuer_trusts:
     get:
       description: Get the issuers an organization trusts.
