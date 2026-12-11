@@ -7032,6 +7032,7 @@ paths:
               - GoogleSAML
               - IntuitOAuth
               - JumpCloudSAML
+              - AuthentikSAML
               - KeycloakSAML
               - LastPassSAML
               - LinkedInOAuth
@@ -31606,6 +31607,7 @@ components:
             - GoogleSAML
             - IntuitOAuth
             - JumpCloudSAML
+            - AuthentikSAML
             - KeycloakSAML
             - LastPassSAML
             - LinkedInOAuth
@@ -37632,6 +37634,7 @@ components:
                         - GoogleSAML
                         - IntuitOAuth
                         - JumpCloudSAML
+                        - AuthentikSAML
                         - KeycloakSAML
                         - LastPassSAML
                         - LinkedInOAuth
@@ -37796,6 +37799,7 @@ components:
                         - GoogleSAML
                         - IntuitOAuth
                         - JumpCloudSAML
+                        - AuthentikSAML
                         - KeycloakSAML
                         - LastPassSAML
                         - LinkedInOAuth
@@ -37960,6 +37964,7 @@ components:
                         - GoogleSAML
                         - IntuitOAuth
                         - JumpCloudSAML
+                        - AuthentikSAML
                         - KeycloakSAML
                         - LastPassSAML
                         - LinkedInOAuth
@@ -50870,6 +50875,7 @@ components:
             - GoogleSAML
             - IntuitOAuth
             - JumpCloudSAML
+            - AuthentikSAML
             - KeycloakSAML
             - LastPassSAML
             - LinkedInOAuth
