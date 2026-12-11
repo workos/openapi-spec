@@ -7028,6 +7028,7 @@ paths:
               - GithubOAuth
               - GitLabOAuth
               - GoogleOAuth
+              - AuthentikOIDC
               - GoogleOIDC
               - GoogleSAML
               - IntuitOAuth
@@ -31603,6 +31604,7 @@ components:
             - GitHubOAuth
             - GitLabOAuth
             - GoogleOAuth
+            - AuthentikOIDC
             - GoogleOIDC
             - GoogleSAML
             - IntuitOAuth
@@ -37630,6 +37632,7 @@ components:
                         - GitHubOAuth
                         - GitLabOAuth
                         - GoogleOAuth
+                        - AuthentikOIDC
                         - GoogleOIDC
                         - GoogleSAML
                         - IntuitOAuth
@@ -37795,6 +37798,7 @@ components:
                         - GitHubOAuth
                         - GitLabOAuth
                         - GoogleOAuth
+                        - AuthentikOIDC
                         - GoogleOIDC
                         - GoogleSAML
                         - IntuitOAuth
@@ -37960,6 +37964,7 @@ components:
                         - GitHubOAuth
                         - GitLabOAuth
                         - GoogleOAuth
+                        - AuthentikOIDC
                         - GoogleOIDC
                         - GoogleSAML
                         - IntuitOAuth
@@ -50871,6 +50876,7 @@ components:
             - GitHubOAuth
             - GitLabOAuth
             - GoogleOAuth
+            - AuthentikOIDC
             - GoogleOIDC
             - GoogleSAML
             - IntuitOAuth
