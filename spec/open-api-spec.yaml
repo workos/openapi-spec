@@ -32951,12 +32951,16 @@ components:
             when there is no WorkOS-recorded reason.
             `establishing_member_membership_ended` means the member who
             established an organization-owned connection is no longer an active
-            member. Additional values may be added. Historical events may omit
-            this field.
+            member. `client_rejected` means the authorization server of an MCP
+            server refused the OAuth client of the connection while refreshing
+            it. Additional values may be added. Historical events may omit this
+            field.
           example: null
           oneOf:
             - type: string
-              const: establishing_member_membership_ended
+              enum:
+                - establishing_member_membership_ended
+                - client_rejected
             - type: 'null'
         created_at:
           format: date-time
@@ -47230,13 +47234,19 @@ components:
             the organization, so its credentials were cleared. An organization
             admin must provide new credentials.
 
+            - `client_rejected`: The authorization server of an MCP server
+            refused the connection's OAuth client while refreshing it, for
+            example because the client was deleted. The user must reconnect.
+
 
             Additional values may be added; treat an unrecognized value as an
             unknown reason.
           example: null
           oneOf:
             - type: string
-              const: establishing_member_membership_ended
+              enum:
+                - establishing_member_membership_ended
+                - client_rejected
             - type: 'null'
         created_at:
           type: string
@@ -47983,13 +47993,20 @@ components:
                           credentials were cleared. An organization admin must
                           provide new credentials.
 
+                          - `client_rejected`: The authorization server of an
+                          MCP server refused the connection's OAuth client while
+                          refreshing it, for example because the client was
+                          deleted. The user must reconnect.
+
 
                           Additional values may be added; treat an unrecognized
                           value as an unknown reason.
                         example: null
                         oneOf:
                           - type: string
-                            const: establishing_member_membership_ended
+                            enum:
+                              - establishing_member_membership_ended
+                              - client_rejected
                           - type: 'null'
                       created_at:
                         type: string
@@ -48212,13 +48229,20 @@ components:
                         credentials were cleared. An organization admin must
                         provide new credentials.
 
+                        - `client_rejected`: The authorization server of an MCP
+                        server refused the connection's OAuth client while
+                        refreshing it, for example because the client was
+                        deleted. The user must reconnect.
+
 
                         Additional values may be added; treat an unrecognized
                         value as an unknown reason.
                       example: null
                       oneOf:
                         - type: string
-                          const: establishing_member_membership_ended
+                          enum:
+                            - establishing_member_membership_ended
+                            - client_rejected
                         - type: 'null'
                     created_at:
                       type: string
