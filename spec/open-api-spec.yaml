@@ -7032,6 +7032,7 @@ paths:
               - GoogleSAML
               - IntuitOAuth
               - JumpCloudSAML
+              - AuthentikSAML
               - KeycloakSAML
               - LastPassSAML
               - LinkedInOAuth
@@ -21205,7 +21206,14 @@ paths:
         - vault
   /vault/v1/keys/data-key:
     post:
-      description: Generate an isolated encryption key for local encryption operations.
+      description: >-
+        Generate a data key for local encryption based on the provided key
+        context. Store the encrypted data key in your application; you can't
+        retrieve it after generation. If the data key is wrapped by a
+        WorkOS-managed key, only an API key from the environment that created it
+        can decrypt the returned `encrypted_keys` value. See [Working across
+        environments](/vault/environments) for the customer-managed key
+        exception.
       operationId: JumpWireWeb.KeyController.create_data_key
       parameters: []
       requestBody:
@@ -21239,7 +21247,14 @@ paths:
         - vault
   /vault/v1/keys/decrypt:
     post:
-      description: Decrypt a previously encrypted data key from WorkOS Vault.
+      description: >-
+        Decrypt a previously encrypted data key from WorkOS Vault. If the data
+        key was wrapped by a WorkOS-managed key, use an API key from the
+        environment that created it. If it was wrapped by a customer-managed
+        key, the calling environment must have the same key configured. A `400`
+        response has an `error` of `No valid key in metadata` or `Invalid
+        request parameters`. See [decrypt errors and
+        troubleshooting](/vault/environments#troubleshoot-decryption).
       operationId: JumpWireWeb.KeyController.decrypt
       parameters: []
       requestBody:
@@ -21261,7 +21276,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-          description: Bad request.
+              examples:
+                unwrap_failed:
+                  value:
+                    error: No valid key in metadata
+                invalid_parameters:
+                  value:
+                    error: Invalid request parameters
+          description: >-
+            Vault could not unwrap the data key, or the request parameters were
+            invalid.
       summary: Decrypt a data key
       tags:
         - vault
@@ -21307,7 +21331,13 @@ paths:
         - vault
   /vault/v1/keys/rekey:
     post:
-      description: Decrypt an existing data key and re-encrypt it under a new key context.
+      description: >-
+        Re-encrypt an existing data key under a new key context without
+        re-encrypting the underlying data. Rekey operates within the calling
+        WorkOS environment; it can't transfer a data key between environments.
+        If the encrypted data key has multiple key entries, Vault uses the first
+        entry it can decrypt. If none can be decrypted, Vault returns `400` with
+        `{"error": "No valid key in metadata"}`.
       operationId: JumpWireWeb.KeyController.rekey
       parameters: []
       requestBody:
@@ -21336,7 +21366,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
           description: Validation error.
-      summary: Re-encrypt a data key
+      summary: Rekey a data key
       tags:
         - vault
   /vault/v1/keys/{id}:
@@ -31577,6 +31607,7 @@ components:
             - GoogleSAML
             - IntuitOAuth
             - JumpCloudSAML
+            - AuthentikSAML
             - KeycloakSAML
             - LastPassSAML
             - LinkedInOAuth
@@ -32951,12 +32982,16 @@ components:
             when there is no WorkOS-recorded reason.
             `establishing_member_membership_ended` means the member who
             established an organization-owned connection is no longer an active
-            member. Additional values may be added. Historical events may omit
-            this field.
+            member. `client_rejected` means the authorization server of an MCP
+            server refused the OAuth client of the connection while refreshing
+            it. Additional values may be added. Historical events may omit this
+            field.
           example: null
           oneOf:
             - type: string
-              const: establishing_member_membership_ended
+              enum:
+                - establishing_member_membership_ended
+                - client_rejected
             - type: 'null'
         created_at:
           format: date-time
@@ -37599,6 +37634,7 @@ components:
                         - GoogleSAML
                         - IntuitOAuth
                         - JumpCloudSAML
+                        - AuthentikSAML
                         - KeycloakSAML
                         - LastPassSAML
                         - LinkedInOAuth
@@ -37763,6 +37799,7 @@ components:
                         - GoogleSAML
                         - IntuitOAuth
                         - JumpCloudSAML
+                        - AuthentikSAML
                         - KeycloakSAML
                         - LastPassSAML
                         - LinkedInOAuth
@@ -37927,6 +37964,7 @@ components:
                         - GoogleSAML
                         - IntuitOAuth
                         - JumpCloudSAML
+                        - AuthentikSAML
                         - KeycloakSAML
                         - LastPassSAML
                         - LinkedInOAuth
@@ -47230,13 +47268,19 @@ components:
             the organization, so its credentials were cleared. An organization
             admin must provide new credentials.
 
+            - `client_rejected`: The authorization server of an MCP server
+            refused the connection's OAuth client while refreshing it, for
+            example because the client was deleted. The user must reconnect.
+
 
             Additional values may be added; treat an unrecognized value as an
             unknown reason.
           example: null
           oneOf:
             - type: string
-              const: establishing_member_membership_ended
+              enum:
+                - establishing_member_membership_ended
+                - client_rejected
             - type: 'null'
         created_at:
           type: string
@@ -47983,13 +48027,20 @@ components:
                           credentials were cleared. An organization admin must
                           provide new credentials.
 
+                          - `client_rejected`: The authorization server of an
+                          MCP server refused the connection's OAuth client while
+                          refreshing it, for example because the client was
+                          deleted. The user must reconnect.
+
 
                           Additional values may be added; treat an unrecognized
                           value as an unknown reason.
                         example: null
                         oneOf:
                           - type: string
-                            const: establishing_member_membership_ended
+                            enum:
+                              - establishing_member_membership_ended
+                              - client_rejected
                           - type: 'null'
                       created_at:
                         type: string
@@ -48212,13 +48263,20 @@ components:
                         credentials were cleared. An organization admin must
                         provide new credentials.
 
+                        - `client_rejected`: The authorization server of an MCP
+                        server refused the connection's OAuth client while
+                        refreshing it, for example because the client was
+                        deleted. The user must reconnect.
+
 
                         Additional values may be added; treat an unrecognized
                         value as an unknown reason.
                       example: null
                       oneOf:
                         - type: string
-                          const: establishing_member_membership_ended
+                          enum:
+                            - establishing_member_membership_ended
+                            - client_rejected
                         - type: 'null'
                     created_at:
                       type: string
@@ -50817,6 +50875,7 @@ components:
             - GoogleSAML
             - IntuitOAuth
             - JumpCloudSAML
+            - AuthentikSAML
             - KeycloakSAML
             - LastPassSAML
             - LinkedInOAuth
