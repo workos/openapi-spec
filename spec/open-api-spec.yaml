@@ -35285,10 +35285,13 @@ components:
                         WorkOS.
                       example: dcr
                     protected_resource_id:
-                      type: string
+                      type:
+                        - string
+                        - 'null'
                       description: >-
                         The ID of the protected resource that refused the
-                        client.
+                        client, or `null` when refused by the environment's
+                        trusted client list without a protected resource.
                       example: protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A
                     point:
                       type: string
