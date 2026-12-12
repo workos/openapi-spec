@@ -12909,9 +12909,9 @@ paths:
               type: object
               properties:
                 type:
-                  type: string
                   description: The type of issuer, which identifies who operates it.
                   example: claude
+                  type: string
                   const: claude
                 issuer:
                   type: string
@@ -32842,9 +32842,9 @@ components:
           description: The ID of the Organization that trusts the issuer.
           example: org_01EHZNVPK3SFK441A1RGBFSHRT
         type:
-          type: string
           description: The type of issuer, which identifies who operates it.
           example: claude
+          type: string
           const: claude
         issuer:
           type: string
