@@ -31800,6 +31800,7 @@ components:
           example: gsuite directory
           type: string
           enum:
+            - authentik scim v2.0
             - azure scim v2.0
             - bamboohr
             - breathe hr
@@ -38300,6 +38301,7 @@ components:
                     type:
                       type: string
                       enum:
+                        - authentik scim v2.0
                         - azure scim v2.0
                         - bamboohr
                         - breathe hr
@@ -38430,6 +38432,7 @@ components:
                     type:
                       type: string
                       enum:
+                        - authentik scim v2.0
                         - azure scim v2.0
                         - bamboohr
                         - breathe hr
