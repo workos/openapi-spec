@@ -20001,6 +20001,16 @@ paths:
             `after` fetches newer records). Defaults to `normal`.
           schema:
             $ref: '#/components/schemas/PaginationOrder'
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The ID of the organization to filter authorized applications by.
+            When provided, only applications the user authorized for that
+            organization are returned.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
       responses:
         '200':
           description: OK
@@ -30263,12 +30273,22 @@ components:
                   The OAuth resource associated with the authorized connect
                   application, if one was requested.
                 example: https://api.example.com/resource
+              organization_id:
+                type:
+                  - string
+                  - 'null'
+                description: >-
+                  The ID of the organization the user selected when authorizing
+                  the application, or `null` if the application was authorized
+                  without an organization.
+                example: org_01EHZNVPK3SFK441A1RGBFSHRT
               application:
                 $ref: '#/components/schemas/ConnectApplication'
             required:
               - object
               - id
               - granted_scopes
+              - organization_id
               - application
           description: The list of records for the current page.
         list_metadata:
@@ -30333,6 +30353,12 @@ components:
                   The OAuth resource associated with the authorized connect
                   application, if one was requested.
                 example: https://api.example.com/resource
+              organization_id:
+                type: string
+                description: >-
+                  The ID of the organization the user authorized the application
+                  for.
+                example: org_01EHZNVPK3SFK441A1RGBFSHRT
               application:
                 $ref: '#/components/schemas/ConnectApplication'
               user_id:
@@ -30343,6 +30369,7 @@ components:
               - object
               - id
               - granted_scopes
+              - organization_id
               - application
               - user_id
           description: The list of records for the current page.
