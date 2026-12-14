@@ -20035,13 +20035,20 @@ paths:
         - user-management.users.authorized-applications
   /user_management/users/{user_id}/authorized_applications/{application_id}:
     delete:
-      description: Delete an existing Authorized Connect Application.
+      description: >-
+        Revoke an authorized Connect application for a user. Passing an
+        authorized application ID (`authorized_connect_app_...`) revokes that
+        authorization (along with any sibling authorizations sharing consent
+        through the same OAuth resource template); passing an application ID or
+        client ID revokes all authorizations for the user and application.
       operationId: AuthorizedApplicationsController_delete
       parameters:
         - name: application_id
           required: true
           in: path
-          description: The ID or client ID of the application.
+          description: >-
+            The ID of the authorized application, or the ID or client ID of the
+            application.
           schema:
             example: conn_app_01HXYZ123456789ABCDEFGHIJ
             type: string
