@@ -12,8 +12,8 @@ test('Node stays out of workflow SDK generation', () => {
   assert.ok(matrix.every(({ language, sdk_repo }) => language !== 'node' && sdk_repo !== 'workos/workos-node'));
 });
 
-test('Node keeps its own model names and authentication implementation', () => {
-  const spec = {
+test('Node uses the shared spec without adding request or timestamp overrides', () => {
+  const input = {
     paths: {
       '/user_management/authenticate': { post: {} },
       '/organizations': { post: {} },
@@ -21,56 +21,29 @@ test('Node keeps its own model names and authentication implementation', () => {
     components: { schemas: {
       UpdateOrganizationDto: { properties: { stripe_customer_id: { type: 'string' } } },
       GenerateLinkDto: { properties: {} },
+      ConnectedAccount: { properties: { created_at: { type: 'string' } } },
     } },
   };
-  const sharedSpec = shared.transformSpec(structuredClone(spec));
-  const nodeSpec = node.transformSpec(structuredClone(spec));
-  assert.ok(sharedSpec.paths['/user_management/authenticate'].post);
-  assert.equal(nodeSpec.paths['/user_management/authenticate'].post, undefined);
+  const resolved = node.transformSpec(structuredClone(input));
+  assert.deepEqual(resolved, shared.transformSpec(structuredClone(input)));
+  assert.ok(resolved.paths['/user_management/authenticate'].post);
+  assert.equal(resolved.paths['/organizations'].post.parameters, undefined);
+  const schemas = resolved.components.schemas;
+  assert.equal(schemas.GenerateLinkDto.properties.intent_options, undefined);
+  assert.equal(schemas.UpdateOrganizationDto.properties.stripe_customer_id.type, 'string');
+  assert.deepEqual(schemas.ConnectedAccount.properties.created_at, { type: 'string' });
+});
+
+test('Node keeps public names and discovers generated services from the SDK', () => {
+  const options = node.emitterOptions.node;
+  assert.ok(!('ownedServices' in options));
+  assert.ok(!('transportGeneratesIdempotencyKeys' in options));
+  assert.ok(options.adoptMissingServices);
+  assert.ok(options.handOwnedTypes.includes('AgentRegistration'));
   assert.equal(node.schemaNameTransform('Flag'), 'FeatureFlag');
   assert.equal(shared.schemaNameTransform('Flag'), 'Flag');
   assert.equal(node.fieldHints.Connection.connection_type, 'type');
-  assert.ok(nodeSpec.components.schemas.GenerateLinkDto.properties.intent_options);
-  assert.equal(sharedSpec.components.schemas.GenerateLinkDto.properties.intent_options, undefined);
-  assert.deepEqual(nodeSpec.components.schemas.UpdateOrganizationDto.properties.stripe_customer_id.type, ['string', 'null']);
-  assert.equal(nodeSpec.paths['/organizations'].post.parameters[0].name, 'idempotency-key');
-});
-
-test('manual Node generation covers the mounted services and uses SDK retry keys', () => {
-  const { ownedServices, transportGeneratesIdempotencyKeys, handOwnedTypes } = node.emitterOptions.node;
-  assert.deepEqual([...ownedServices].sort(), [
-    'AdminPortal', 'Agents', 'ApiKeys', 'AuditLogs', 'Authorization', 'ClientApi', 'Connect',
-    'DirectorySync', 'Events', 'FeatureFlags', 'Groups', 'MultiFactorAuth', 'OrganizationDomains',
-    'Organizations', 'OrganizationsIssuerTrusts', 'Pipes', 'PlatformTeams', 'ProtectedResources',
-    'Radar', 'SSO', 'UserManagement', 'Vault', 'Webhooks', 'Widgets',
-  ]);
-  assert.equal(transportGeneratesIdempotencyKeys, true);
-  assert.ok(handOwnedTypes.includes('AgentRegistration'));
   assert.equal(node.modelHints.ListMetadata, 'Vault');
   assert.equal(node.schemaNameTransform('ClientApiTokenDto'), 'ClientApiTokenRequest');
   assert.equal(node.schemaNameTransform('WidgetSessionTokenDto'), 'WidgetSessionTokenRequest');
-});
-
-test('the Node Pipes overlay keeps wire timestamps unambiguous', () => {
-  const properties = {
-    createdAt: { type: 'string' }, created_at: { type: 'string' },
-    updatedAt: { type: 'string' }, updated_at: { type: 'string' },
-    integrationType: { type: 'string' }, integration_type: { type: 'string' },
-    credentialsType: { type: 'string' },
-  };
-  const input = {
-    paths: {},
-    components: { schemas: {
-      DataIntegrationsListResponse: { properties: { data: { items: { properties } } } },
-    } },
-  };
-  const output = node.transformSpec(structuredClone(input));
-  const provider = output.components.schemas.DataIntegrationsListResponse.properties.data.items.properties;
-  assert.equal(provider.created_at.format, 'date-time');
-  assert.equal(provider.updated_at.format, 'date-time');
-  assert.equal(provider.createdAt, undefined);
-  assert.equal(provider.updatedAt, undefined);
-  assert.equal(provider.integrationType, undefined);
-  assert.ok(provider.credentialsType);
-  assert.ok(shared.transformSpec(input).components.schemas.DataIntegrationsListResponse.properties.data.items.properties.createdAt);
 });

@@ -42,19 +42,7 @@ const config: OagenConfig = {
   modelHints,
   emitterOptions: {
     node: {
-      // Existing workos-node services remain hand-maintained unless their
-      // files were already oagen-managed. Missing generated surfaces are
-      // adopted from the spec automatically so new APIs don't require a
-      // service-by-service allowlist.
       adoptMissingServices: true,
-      // workos-node generates one key per retried write in its HTTP client.
-      transportGeneratesIdempotencyKeys: true,
-      ownedServices: [
-        'Groups', 'Webhooks', 'Radar', 'Connect', 'Vault', 'Widgets', 'Pipes', 'DirectorySync',
-        'AdminPortal', 'ApiKeys', 'AuditLogs', 'Authorization', 'Events', 'FeatureFlags',
-        'MultiFactorAuth', 'OrganizationDomains', 'Organizations', 'SSO', 'UserManagement',
-        'Agents', 'ClientApi', 'OrganizationsIssuerTrusts', 'PlatformTeams', 'ProtectedResources',
-      ],
       // DirectorySync exposes custom-attributes generics the OpenAPI spec
       // cannot express (e.g. `DirectoryUserWithGroups<TCustomAttributes>`).
       // Keep these hand-written declarations authoritative: the emitter skips
