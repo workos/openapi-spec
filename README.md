@@ -26,6 +26,20 @@ This repository is the canonical source for SDK generation. The consumer policy 
 
 `oagen.config.ts` at the repo root is a thin shim that combines that policy with the `workosEmittersPlugin` bundle from `@workos/oagen-emitters` and feeds the whole thing to `npx oagen generate`.
 
+### Generating the Node SDK locally
+
+Node generation is manual. Leave Node out of `.github/sdk-matrix.json` so the spec workflows do not generate or publish changes to `workos-node`.
+
+Use the matching `feat/node-sdk-generation` branches of this repository, `oagen` and `oagen-emitters`. Install dependencies in each checkout and in the target SDK. Build `oagen` first, then build the emitters against it. While testing local branches, point the installed `@workos/oagen` and `@workos/oagen-emitters` packages here at those builds.
+
+Run from this directory with a clean checkout of the corresponding Node migration branch. Each branch supplies the SDK-specific helpers and protected methods for its service. For example, regenerate API Keys with
+
+```bash
+npm run sdk:generate -- --lang node --services ApiKeys --output /absolute/path/to/workos-node
+```
+
+The script selects `oagen.node.config.ts` and extracts the SDK surface from the target checkout's HEAD. Choose the services already migrated in that checkout. The eleven service names are `AdminPortal`, `ApiKeys`, `AuditLogs`, `Authorization`, `Events`, `FeatureFlags`, `MultiFactorAuth`, `OrganizationDomains`, `Organizations`, `SSO` and `UserManagement`. Separate multiple names with commas. Review the SDK diff and run `npm run typecheck` and `npm test -- --runInBand` in the SDK.
+
 ### Orchestration scripts
 
 All SDK orchestration runs from this project.

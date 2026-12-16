@@ -28,6 +28,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$LANG" == "node" ]]; then
+  EXTRA_ARGS+=(--config oagen.node.config.ts)
+fi
+
 # Scoped generation: forward --services to `oagen generate`. Absent (or empty)
 # means full generation — no flag is appended, preserving the default behavior
 # every existing caller relies on. An unknown service makes oagen exit non-zero

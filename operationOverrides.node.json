@@ -1,4 +1,28 @@
 {
+  "POST /user_management/radar_challenges": {
+    "methodName": "send_radar_sms_challenge"
+  },
+  "POST /user_management/password_reset": {
+    "methodName": "create_password_reset"
+  },
+  "POST /user_management/password_reset/confirm": {
+    "methodName": "reset_password"
+  },
+  "POST /auth/challenges/{id}/verify": {
+    "pathFieldMap": { "id": "authenticationChallengeId" }
+  },
+  "POST /auth/factors/{id}/challenge": {
+    "pathFieldMap": { "id": "authenticationFactorId" }
+  },
+  "POST /user_management/users/{userlandUserId}/auth_factors": {
+    "pathFieldMap": { "userlandUserId": "userId" }
+  },
+  "GET /user_management/users/{userlandUserId}/auth_factors": {
+    "pathFieldMap": { "userlandUserId": "userId" }
+  },
+  "PUT /organizations/{id}": {
+    "pathFieldMap": { "id": "organization" }
+  },
   "POST /organizations/{organizationId}/groups": {
     "methodName": "create_group",
     "optionsType": "CreateGroupOptions"
@@ -130,5 +154,60 @@
   "DELETE /data-integrations/{slug}/organization": {
     "methodName": "delete_organization_data_integration",
     "optionsType": "DeleteOrganizationDataIntegrationOptions"
+  },
+  "POST /feature-flags/{slug}/targets/{resourceId}": {
+    "pathFieldMap": {
+      "resourceId": "targetId"
+    }
+  },
+  "DELETE /feature-flags/{slug}/targets/{resourceId}": {
+    "pathFieldMap": {
+      "resourceId": "targetId"
+    }
+  },
+  "POST /authorization/organizations/{organizationId}/roles": {
+    "responseModel": "OrganizationRole"
+  },
+  "GET /authorization/organizations/{organizationId}/roles/{slug}": {
+    "responseModel": "OrganizationRole"
+  },
+  "PATCH /authorization/organizations/{organizationId}/roles/{slug}": {
+    "responseModel": "OrganizationRole"
+  },
+  "POST /authorization/organizations/{organizationId}/roles/{slug}/permissions": {
+    "responseModel": "OrganizationRole",
+    "pathFieldMap": {
+      "slug": "roleSlug"
+    }
+  },
+  "PUT /authorization/organizations/{organizationId}/roles/{slug}/permissions": {
+    "responseModel": "OrganizationRole"
+  },
+  "DELETE /authorization/organizations/{organizationId}/roles/{slug}/permissions/{permissionSlug}": {
+    "responseModel": "OrganizationRole"
+  },
+  "POST /authorization/roles": {
+    "responseModel": "EnvironmentRole"
+  },
+  "GET /authorization/roles/{slug}": {
+    "responseModel": "EnvironmentRole"
+  },
+  "PATCH /authorization/roles/{slug}": {
+    "responseModel": "EnvironmentRole"
+  },
+  "POST /authorization/roles/{slug}/permissions": {
+    "responseModel": "EnvironmentRole",
+    "pathFieldMap": {
+      "slug": "roleSlug"
+    }
+  },
+  "PUT /authorization/roles/{slug}/permissions": {
+    "responseModel": "EnvironmentRole"
+  },
+  "POST /authorization/organization_memberships/{organization_membership_id}/role_assignments": {
+    "responseModel": "RoleAssignment"
+  },
+  "GET /authorization/organizations/{organization_id}/resources/{resource_type_slug}/{external_id}/role_assignments": {
+    "methodName": "list_resource_role_assignments"
   }
 }

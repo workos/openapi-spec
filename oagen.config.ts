@@ -17,6 +17,8 @@ const nodeOperationOverrides = require('./operationOverrides.node.json') as Reco
     methodName?: string;
     mountOn?: string;
     optionsType?: string;
+    pathFieldMap?: Record<string, string>;
+    responseModel?: string;
     bodyFieldMap?: Record<string, string>;
     returnType?: string;
     returnDataProperty?: string;
@@ -45,12 +47,19 @@ const config: OagenConfig = {
       // adopted from the spec automatically so new APIs don't require a
       // service-by-service allowlist.
       adoptMissingServices: true,
-      ownedServices: ['Groups', 'Webhooks', 'Radar', 'Connect', 'Vault', 'AdminPortal', 'MultiFactorAuth', 'Widgets', 'OrganizationDomains', 'Pipes', 'DirectorySync', 'AuditLogs', 'Organizations'],
+      ownedServices: [
+        'Groups', 'Webhooks', 'Radar', 'Connect', 'Vault', 'Widgets', 'Pipes', 'DirectorySync',
+        'AdminPortal', 'ApiKeys', 'AuditLogs', 'Authorization', 'Events', 'FeatureFlags',
+        'MultiFactorAuth', 'OrganizationDomains', 'Organizations', 'SSO', 'UserManagement',
+      ],
       // DirectorySync exposes custom-attributes generics the OpenAPI spec
       // cannot express (e.g. `DirectoryUserWithGroups<TCustomAttributes>`).
       // Keep these hand-written declarations authoritative: the emitter skips
       // generating them and routes imports/barrel exports to the existing file.
       handOwnedTypes: [
+        // SDK generics, authentication helpers and their custom serializers.
+        'Profile', 'ProfileResponse', 'AuthenticationFactor', 'AuthenticationFactorResponse', 'AuthenticationFactorType',
+        'CreateUser', 'SendRadarSmsChallenge',
         'DefaultCustomAttributes',
         'DirectoryUser',
         'DirectoryUserResponse',
