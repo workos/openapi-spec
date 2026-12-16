@@ -38,7 +38,21 @@ Run from this directory with a clean checkout of the corresponding Node migratio
 npm run sdk:generate -- --lang node --services ApiKeys --output /absolute/path/to/workos-node
 ```
 
-The script selects `oagen.node.config.ts` and extracts the SDK surface from the target checkout's HEAD. Choose the services already migrated in that checkout. The eleven service names are `AdminPortal`, `ApiKeys`, `AuditLogs`, `Authorization`, `Events`, `FeatureFlags`, `MultiFactorAuth`, `OrganizationDomains`, `Organizations`, `SSO` and `UserManagement`. Separate multiple names with commas. Review the SDK diff and run `npm run typecheck` and `npm test -- --runInBand` in the SDK.
+The script selects `oagen.node.config.ts` and extracts the SDK surface from the target checkout's HEAD. Separate multiple names with commas. Select services whose migration branches are present in the checkout.
+
+The Node configuration covers 24 services after mounting related operations together. The service names are `AdminPortal`, `Agents`, `ApiKeys`, `AuditLogs`, `Authorization`, `ClientApi`, `Connect`, `DirectorySync`, `Events`, `FeatureFlags`, `Groups`, `MultiFactorAuth`, `OrganizationDomains`, `Organizations`, `OrganizationsIssuerTrusts`, `Pipes`, `PlatformTeams`, `ProtectedResources`, `Radar`, `SSO`, `UserManagement`, `Vault`, `Webhooks` and `Widgets`.
+
+For a full build, first combine the migration branches in a local SDK checkout and commit the combined state. The SDK maintains its own public entry points, including the four new clients, plus methods such as agent credential validation. Omit `--services` to generate all services, then check the SDK.
+
+```bash
+npm run sdk:generate -- --lang node --output /absolute/path/to/workos-node
+cd /absolute/path/to/workos-node
+npm run typecheck
+npm run build
+npm test -- --ci --runInBand
+```
+
+Review the diff in the SDK. The full run also refreshes shared files and previously generated services such as Connect, Pipes and Widgets.
 
 ### Orchestration scripts
 

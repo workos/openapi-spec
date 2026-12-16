@@ -1,4 +1,40 @@
 {
+  "POST /agents/blueprints/{agent_blueprint_id}/tokens": {
+    "methodName": "mint_token"
+  },
+  "PATCH /agents/claims/attempts": {
+    "methodName": "link_claim_attempt_to_external_user"
+  },
+  "POST /agents/credentials/validate": {
+    "methodName": "validate_credential"
+  },
+  "GET /agents/sessions": {
+    "methodName": "list_instance_sessions"
+  },
+  "GET /agents/sessions/{agent_instance_session_id}": {
+    "methodName": "get_instance_session"
+  },
+  "POST /agents/sessions/{agent_instance_session_id}/revoke": {
+    "methodName": "revoke_instance_session"
+  },
+  "POST /directories/{id}/sync": {
+    "methodName": "sync_directory"
+  },
+  "GET /directories/{directoryId}/groups": {
+    "methodName": "list_directory_groups"
+  },
+  "GET /directories/{directoryId}/groups/{groupId}": {
+    "methodName": "get_directory_group"
+  },
+  "GET /directories/{directoryId}/users": {
+    "methodName": "list_directory_users"
+  },
+  "GET /directories/{directoryId}/users/{userId}": {
+    "methodName": "get_directory_user"
+  },
+  "PUT /vault/v1/keys/metadata": {
+    "methodName": "get_keys_by_context"
+  },
   "POST /user_management/radar_challenges": {
     "methodName": "send_radar_sms_challenge"
   },

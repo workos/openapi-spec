@@ -47,10 +47,13 @@ const config: OagenConfig = {
       // adopted from the spec automatically so new APIs don't require a
       // service-by-service allowlist.
       adoptMissingServices: true,
+      // workos-node generates one key per retried write in its HTTP client.
+      transportGeneratesIdempotencyKeys: true,
       ownedServices: [
         'Groups', 'Webhooks', 'Radar', 'Connect', 'Vault', 'Widgets', 'Pipes', 'DirectorySync',
         'AdminPortal', 'ApiKeys', 'AuditLogs', 'Authorization', 'Events', 'FeatureFlags',
         'MultiFactorAuth', 'OrganizationDomains', 'Organizations', 'SSO', 'UserManagement',
+        'Agents', 'ClientApi', 'OrganizationsIssuerTrusts', 'PlatformTeams', 'ProtectedResources',
       ],
       // DirectorySync exposes custom-attributes generics the OpenAPI spec
       // cannot express (e.g. `DirectoryUserWithGroups<TCustomAttributes>`).
@@ -60,6 +63,17 @@ const config: OagenConfig = {
         // SDK generics, authentication helpers and their custom serializers.
         'Profile', 'ProfileResponse', 'AuthenticationFactor', 'AuthenticationFactorResponse', 'AuthenticationFactorType',
         'CreateUser', 'SendRadarSmsChallenge',
+        // Membership is shared with Authorization, events and Groups.
+        'OrganizationMembership', 'AuthorizationOrganizationMembership',
+        // Published Agent types include token grants and JWT claims absent from the spec.
+        'AgentBlueprint', 'AgentBlueprintEvent', 'AgentInstance', 'AgentInstanceSession',
+        'AgentRegistrationKind', 'AgentRegistrationStatus', 'AgentRegistrationClaim',
+        'AgentInstanceType', 'AgentInstanceSessionStatus', 'AgentBlueprintInvocableBy',
+        'AgentRegistration', 'AgentToken', 'AgentCredentialValidation', 'ClaimAttemptResponse',
+        // The SDK keeps legacy credential expiry dates and discriminated unions.
+        'DataIntegrationVendedCredential', 'DataIntegration',
+        // Historical control values still appear in existing Radar payloads.
+        'RadarStandaloneResponseControl',
         'DefaultCustomAttributes',
         'DirectoryUser',
         'DirectoryUserResponse',

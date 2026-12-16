@@ -6,6 +6,9 @@ interface Schema {
   type?: string | string[];
   properties?: Record<string, Schema>;
   oneOf?: Schema[];
+  items?: Schema;
+  format?: string;
+  example?: unknown;
   required?: string[];
   $ref?: string;
 }
@@ -42,8 +45,27 @@ export default {
         parameters.push({ in: "header", name: "idempotency-key", schema: { type: "string" } });
       }
     }
-    // The SDK accepts null to unlink the Stripe customer on an update.
     const schemas = (spec.components as { schemas?: Record<string, Schema> })?.schemas;
+    // Pipes exposes Date values for these ISO strings. The provider list
+    // also describes the same fields in camelCase, which would shadow them.
+    const provider = schemas?.DataIntegrationsListResponse?.properties?.data?.items;
+    const account = provider?.properties?.connected_account;
+    const accounts = provider?.properties?.connected_accounts?.items;
+    for (const shape of [schemas?.ConnectedAccount, provider, accounts, ...(account?.oneOf ?? [])]) {
+      if (!shape?.properties) continue;
+      for (const field of ["created_at", "updated_at"]) {
+        const stamp = shape.properties[field];
+        if (stamp?.type === "string") stamp.format = "date-time";
+      }
+      for (const field of ["createdAt", "updatedAt", "integrationType", "credentialsType"]) {
+        const wire = field.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase());
+        if (shape.properties[wire]) delete shape.properties[field];
+      }
+    }
+    // Both views of the compatibility connection represent the same account.
+    if (account && accounts) delete account.example;
+
+    // The SDK accepts null to unlink the Stripe customer on an update.
     const stripeId = schemas?.UpdateOrganizationDto?.properties?.stripe_customer_id;
     if (stripeId?.type === "string") stripeId.type = ["string", "null"];
     // The shipped update method uses the named retention period variant.
@@ -72,11 +94,16 @@ export default {
     }
     return spec;
   },
+  // Vault returns an unwrapped version list and owns its metadata type.
+  modelHints: { ...config.modelHints, ListMetadata: "Vault" },
   fieldHints: {
     ...config.fieldHints,
     Connection: { connection_type: "type" },
   },
   schemaNameTransform(name: string) {
+    // Keep the request wire type distinct from the token response.
+    if (name === "ClientApiTokenDto") return "ClientApiTokenRequest";
+    if (name === "WidgetSessionTokenDto") return "WidgetSessionTokenRequest";
     if (name === "Flag") return "FeatureFlag";
     if (name === "FlagList") return "FeatureFlagList";
     return schemaNameTransform(name);
