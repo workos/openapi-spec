@@ -26,34 +26,6 @@ This repository is the canonical source for SDK generation. The consumer policy 
 
 `oagen.config.ts` at the repo root is a thin shim that combines that policy with the `workosEmittersPlugin` bundle from `@workos/oagen-emitters` and feeds the whole thing to `npx oagen generate`.
 
-### Generating the Node SDK locally
-
-Node generation is manual. Leave Node out of `.github/sdk-matrix.json` so the spec workflows do not generate or publish changes to `workos-node`.
-
-Use the matching `feat/node-sdk-generation` branches of this repository, `oagen` and `oagen-emitters`. Install dependencies in each checkout and in the target SDK. Build `oagen` first, then build the emitters against it. While testing local branches, point the installed `@workos/oagen` and `@workos/oagen-emitters` packages here at those builds.
-
-Run from this directory with a clean checkout of the corresponding Node migration branch. Each branch supplies the SDK-specific helpers and protected methods for its service. For example, regenerate API Keys with
-
-```bash
-npm run sdk:generate -- --lang node --services ApiKeys --output /absolute/path/to/workos-node
-```
-
-The script selects `oagen.node.config.ts` and extracts the SDK surface from the target checkout's HEAD. Separate multiple names with commas. Select services whose migration branches are present in the checkout.
-
-The Node configuration covers 24 services after mounting related operations together. The service names are `AdminPortal`, `Agents`, `ApiKeys`, `AuditLogs`, `Authorization`, `ClientApi`, `Connect`, `DirectorySync`, `Events`, `FeatureFlags`, `Groups`, `MultiFactorAuth`, `OrganizationDomains`, `Organizations`, `OrganizationsIssuerTrusts`, `Pipes`, `PlatformTeams`, `ProtectedResources`, `Radar`, `SSO`, `UserManagement`, `Vault`, `Webhooks` and `Widgets`.
-
-For a full build, first combine the migration branches in a local SDK checkout and commit the combined state. The SDK maintains its own public entry points, including the four new clients, plus methods such as agent credential validation. Omit `--services` to generate all services, then check the SDK.
-
-```bash
-npm run sdk:generate -- --lang node --output /absolute/path/to/workos-node
-cd /absolute/path/to/workos-node
-npm run typecheck
-npm run build
-npm test -- --ci --runInBand
-```
-
-Review the diff in the SDK. The full run also refreshes shared files and previously generated services such as Connect, Pipes and Widgets.
-
 ### Orchestration scripts
 
 All SDK orchestration runs from this project.
