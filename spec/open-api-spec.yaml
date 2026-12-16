@@ -2387,6 +2387,7 @@ paths:
                   user: user@example.com
                 created_at: '2026-01-15T12:00:00.000Z'
                 updated_at: '2026-01-15T12:00:00.000Z'
+                last_verified_at: '2026-01-15T12:00:00.000Z'
           description: OK
         '404':
           description: Not Found
@@ -2974,7 +2975,7 @@ paths:
       summary: Check authorization
       tags:
         - authorization
-      x-mutually-exclusive-body-groups: &ref_5
+      x-mutually-exclusive-body-groups: &ref_4
         resource_target:
           optional: false
           variants:
@@ -3540,7 +3541,7 @@ paths:
       summary: Assign a role
       tags:
         - authorization
-      x-mutually-exclusive-body-groups: &ref_6
+      x-mutually-exclusive-body-groups: &ref_5
         resource_target:
           optional: false
           variants:
@@ -3659,7 +3660,7 @@ paths:
       summary: Remove a role assignment
       tags:
         - authorization
-      x-mutually-exclusive-body-groups: &ref_7
+      x-mutually-exclusive-body-groups: &ref_6
         resource_target:
           optional: false
           variants:
@@ -5514,7 +5515,7 @@ paths:
       summary: Create an authorization resource
       tags:
         - authorization
-      x-mutually-exclusive-body-groups: &ref_8
+      x-mutually-exclusive-body-groups: &ref_7
         parent_resource:
           optional: true
           variants:
@@ -6953,7 +6954,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
-      x-mutually-exclusive-body-groups: &ref_9
+      x-mutually-exclusive-body-groups: &ref_8
         protocol_options:
           optional: false
           variants:
@@ -7616,7 +7617,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
-      x-mutually-exclusive-body-groups: &ref_12
+      x-mutually-exclusive-body-groups: &ref_11
         protocol_options:
           optional: true
           variants:
@@ -11408,7 +11409,7 @@ paths:
       summary: Set Retention
       tags:
         - audit-logs
-      x-mutually-exclusive-body-groups: &ref_4
+      x-mutually-exclusive-body-groups: &ref_3
         retention:
           optional: false
           variants:
@@ -17786,7 +17787,7 @@ paths:
       summary: Create an organization membership
       tags:
         - user-management.organization-membership
-      x-mutually-exclusive-body-groups: &ref_21
+      x-mutually-exclusive-body-groups: &ref_20
         role:
           optional: true
           variants:
@@ -17897,7 +17898,7 @@ paths:
       summary: Update an organization membership
       tags:
         - user-management.organization-membership
-      x-mutually-exclusive-body-groups: &ref_22
+      x-mutually-exclusive-body-groups: &ref_21
         role:
           optional: true
           variants:
@@ -18910,7 +18911,7 @@ paths:
       summary: Create a user
       tags:
         - user-management.users
-      x-mutually-exclusive-body-groups: &ref_23
+      x-mutually-exclusive-body-groups: &ref_22
         password:
           optional: true
           variants:
@@ -19065,7 +19066,7 @@ paths:
       summary: Update a user
       tags:
         - user-management.users
-      x-mutually-exclusive-body-groups: &ref_27
+      x-mutually-exclusive-body-groups: &ref_26
         password:
           optional: true
           variants:
@@ -22673,196 +22674,8 @@ components:
     CreateApplicationSecretDto:
       type: object
       properties: {}
-    AuditLogEventActorDto:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Actor identifier.
-          example: user_TF4C5938
-        type:
-          type: string
-          description: Actor type.
-          example: user
-        name:
-          type: string
-          description: Optional actor name.
-          example: Jon Smith
-        metadata:
-          type: object
-          description: Additional data associated with the event or entity.
-          example:
-            owner: user_01GBTCQ2
-          maxProperties: 50
-          additionalProperties: false
-          patternProperties: &ref_3
-            ^[a-zA-Z0-9_-]{0,40}$:
-              anyOf:
-                - type: string
-                  maxLength: 500
-                - type: number
-                - type: boolean
-      required:
-        - id
-        - type
-    AuditLogEventTargetDto:
-      type: object
-      properties:
-        id:
-          type: string
-          description: Target identifier.
-          example: user_TF4C5938
-        type:
-          type: string
-          description: Target type.
-          example: user
-        name:
-          type: string
-          description: Optional target name.
-          example: Jon Smith
-        metadata:
-          type: object
-          description: Additional data associated with the event or entity.
-          example:
-            owner: user_01GBTCQ2
-          maxProperties: 50
-          additionalProperties: false
-          patternProperties: *ref_3
-      required:
-        - id
-        - type
-    AuditLogEventContextDto:
-      type: object
-      properties:
-        location:
-          type: string
-          description: IP Address or some other geolocation identifier.
-          example: 123.123.123.123
-        user_agent:
-          type: string
-          description: User agent string.
-          example: Chrome/104.0.0.0
-      required:
-        - location
-    AuditLogEventDto:
-      type: object
-      properties:
-        action:
-          type: string
-          description: Identifier of what happened.
-          example: user.signed_in
-        occurred_at:
-          type: string
-          description: >-
-            ISO-8601 timestamp of when the action occurred. When omitted,
-            defaults to the time WorkOS receives the event. Explicit JSON null
-            is rejected.
-          example: '2026-02-02T16:35:39.317Z'
-          format: date-time
-        actor:
-          description: The entity that performed the action.
-          $ref: '#/components/schemas/AuditLogEventActorDto'
-        targets:
-          description: The resources affected by the action.
-          type: array
-          items:
-            $ref: '#/components/schemas/AuditLogEventTargetDto'
-        context:
-          description: Additional context about where and how the action occurred.
-          $ref: '#/components/schemas/AuditLogEventContextDto'
-        metadata:
-          type: object
-          description: Additional data associated with the event or entity.
-          example:
-            owner: user_01GBTCQ2
-          maxProperties: 50
-          additionalProperties: false
-          patternProperties: *ref_3
-        version:
-          type: integer
-          description: What schema version the event is associated with.
-          example: 1
-      required:
-        - action
-        - actor
-        - targets
-        - context
-    AuditLogEventIngestionDto:
-      type: object
-      properties:
-        organization_id:
-          type: string
-          description: The unique ID of the Organization.
-          example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
-        event:
-          description: The audit log event to create.
-          $ref: '#/components/schemas/AuditLogEventDto'
-      required:
-        - organization_id
-        - event
-    AuditLogExportCreationDto:
-      type: object
-      properties:
-        organization_id:
-          type: string
-          description: The unique ID of the Organization.
-          example: org_01EHZNVPK3SFK441A1RGBFSHRT
-        range_start:
-          type: string
-          description: >-
-            ISO-8601 value for start of the export range. The range must span no
-            more than 31 days.
-          example: '2022-07-02T18:09:06.996Z'
-          format: date-time
-        range_end:
-          type: string
-          description: >-
-            ISO-8601 value for end of the export range. Must be no more than 31
-            days after the start.
-          example: '2022-08-02T18:09:06.996Z'
-          format: date-time
-        actions:
-          description: List of actions to filter against.
-          example:
-            - user.signed_in
-          type: array
-          items:
-            type: string
-        actors:
-          description: Deprecated. Use `actor_names` instead.
-          deprecated: true
-          example:
-            - Jon Smith
-          type: array
-          items:
-            type: string
-        actor_names:
-          description: List of actor names to filter against.
-          example:
-            - Jon Smith
-          type: array
-          items:
-            type: string
-        actor_ids:
-          description: List of actor IDs to filter against.
-          example:
-            - user_01GBZK5MP7TD1YCFQHFR22180V
-          type: array
-          items:
-            type: string
-        targets:
-          description: List of target types to filter against.
-          example:
-            - team
-          type: array
-          items:
-            type: string
-      required:
-        - organization_id
-        - range_start
-        - range_end
     UpdateAuditLogsRetentionDto:
-      x-mutually-exclusive-body-groups: *ref_4
+      x-mutually-exclusive-body-groups: *ref_3
       oneOf:
         - type: object
           properties:
@@ -22926,58 +22739,6 @@ components:
                     x-exclude-from-lint: true
                 required:
                   - retention_period
-    AuditLogSchemaActorDto:
-      type: object
-      properties:
-        metadata:
-          type: object
-          description: JSON schema for actor metadata.
-          example:
-            type: object
-            properties:
-              role:
-                type: string
-      required:
-        - metadata
-    AuditLogSchemaTargetDto:
-      type: object
-      properties:
-        type:
-          type: string
-          description: The type of the target resource.
-          example: invoice
-        metadata:
-          type: object
-          description: Optional JSON schema for target metadata.
-          example:
-            type: object
-            properties:
-              cost:
-                type: number
-      required:
-        - type
-    AuditLogSchemaDto:
-      type: object
-      properties:
-        actor:
-          description: The metadata schema for the actor.
-          $ref: '#/components/schemas/AuditLogSchemaActorDto'
-        targets:
-          minItems: 1
-          description: The list of targets for the schema.
-          type: array
-          items:
-            $ref: '#/components/schemas/AuditLogSchemaTargetDto'
-        metadata:
-          type: object
-          description: Optional JSON schema for event metadata.
-          example:
-            type: object
-            properties:
-              transactionId:
-                type: string
-      required:
-        - targets
     ChallengeAuthenticationFactorDto:
       type: object
       properties:
@@ -23047,7 +22808,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - resource_id
-      x-mutually-exclusive-body-groups: *ref_5
+      x-mutually-exclusive-body-groups: *ref_4
     CreateGroupRoleAssignmentDto:
       type: object
       properties:
@@ -23215,7 +22976,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - resource_id
-      x-mutually-exclusive-body-groups: *ref_6
+      x-mutually-exclusive-body-groups: *ref_5
     PatchRoleAssignmentEntryDto:
       allOf:
         - type: object
@@ -23368,7 +23129,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - resource_id
-      x-mutually-exclusive-body-groups: *ref_7
+      x-mutually-exclusive-body-groups: *ref_6
     SetRolePermissionsDto:
       type: object
       properties:
@@ -23718,7 +23479,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - parent_resource_id
-      x-mutually-exclusive-body-groups: *ref_8
+      x-mutually-exclusive-body-groups: *ref_7
     CreateConnectionKeyPairDto:
       type: object
       properties:
@@ -23836,7 +23597,7 @@ components:
           default: true
         token_authentication_method:
           type: string
-          enum: &ref_10
+          enum: &ref_9
             - client_secret_post
             - client_secret_basic
             - private_key_jwt
@@ -23852,7 +23613,7 @@ components:
           $ref: '#/components/schemas/CreateConnectionKeyPairDto'
         id_token_signature_algorithm:
           type: string
-          enum: &ref_11
+          enum: &ref_10
             - ES256
             - ES384
             - ES512
@@ -24008,7 +23769,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - saml_options
-      x-mutually-exclusive-body-groups: *ref_9
+      x-mutually-exclusive-body-groups: *ref_8
     PatchConnectionSamlOptionsDto:
       type: object
       properties:
@@ -24084,7 +23845,7 @@ components:
           example: true
         token_authentication_method:
           type: string
-          enum: *ref_10
+          enum: *ref_9
           description: >-
             The token-endpoint client authentication method. Moving to
             `private_key_jwt` generates a signing key pair if the connection has
@@ -24094,7 +23855,7 @@ components:
           example: client_secret_basic
         id_token_signature_algorithm:
           type: string
-          enum: *ref_11
+          enum: *ref_10
           description: The ID-token signing algorithm.
           example: RS256
         fetch_user_info:
@@ -24238,7 +23999,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - saml_options
-      x-mutually-exclusive-body-groups: *ref_12
+      x-mutually-exclusive-body-groups: *ref_11
     CreateCorsOriginDto:
       type: object
       properties:
@@ -24443,11 +24204,11 @@ components:
           type:
             - object
             - 'null'
-          additionalProperties: &ref_13
+          additionalProperties: &ref_12
             type: string
             maxLength: 600
           maxProperties: 50
-          example: &ref_14
+          example: &ref_13
             tier: diamond
           description: >-
             Object containing [metadata](/authkit/metadata) key/value pairs
@@ -24502,9 +24263,9 @@ components:
           type:
             - object
             - 'null'
-          additionalProperties: *ref_13
+          additionalProperties: *ref_12
           maxProperties: 50
-          example: *ref_14
+          example: *ref_13
           description: >-
             Object containing [metadata](/authkit/metadata) key/value pairs
             associated with the Organization.
@@ -24638,7 +24399,7 @@ components:
           example: application/x-www-form-urlencoded
         authenticate_via:
           type: string
-          enum: &ref_15
+          enum: &ref_14
             - request_body
             - basic_auth_header
             - none
@@ -24808,7 +24569,7 @@ components:
           example: application/x-www-form-urlencoded
         authenticate_via:
           type: string
-          enum: *ref_15
+          enum: *ref_14
           description: >-
             How client credentials are sent when exchanging authorization codes
             and refreshing tokens.
@@ -24893,9 +24654,9 @@ components:
             revalidate unchanged configuration. Clearing salesforce_host falls
             back to login.salesforce.com, which may not work for sandbox or My
             Domain-only connections.
-          additionalProperties: &ref_16
+          additionalProperties: &ref_15
             type: string
-          example: &ref_17 {}
+          example: &ref_16 {}
         access_token:
           type: string
           description: The OAuth access token for the connected account.
@@ -24913,7 +24674,7 @@ components:
           format: date-time
         scopes:
           description: The OAuth scopes granted for this connection.
-          example: &ref_18
+          example: &ref_17
             - repo
             - user:email
           type: array
@@ -24921,7 +24682,7 @@ components:
             type: string
         state:
           type: string
-          enum: &ref_19
+          enum: &ref_18
             - connected
             - needs_reauthorization
           description: >-
@@ -24944,7 +24705,7 @@ components:
             Provider refresh responses can update these values. Not accepted on
             update.
           additionalProperties: true
-          example: &ref_20 {}
+          example: &ref_19 {}
         connection_intent:
           type: string
           description: >-
@@ -24993,8 +24754,8 @@ components:
             revalidate unchanged configuration. Clearing salesforce_host falls
             back to login.salesforce.com, which may not work for sandbox or My
             Domain-only connections.
-          additionalProperties: *ref_16
-          example: *ref_17
+          additionalProperties: *ref_15
+          example: *ref_16
         access_token:
           type: string
           description: The OAuth access token for the connected account.
@@ -25012,13 +24773,13 @@ components:
           format: date-time
         scopes:
           description: The OAuth scopes granted for this connection.
-          example: *ref_18
+          example: *ref_17
           type: array
           items:
             type: string
         state:
           type: string
-          enum: *ref_19
+          enum: *ref_18
           description: >-
             Explicitly set the state of the connected account. When omitted, the
             state is derived from the token combination provided.
@@ -25071,8 +24832,8 @@ components:
             revalidate unchanged configuration. Clearing salesforce_host falls
             back to login.salesforce.com, which may not work for sandbox or My
             Domain-only connections.
-          additionalProperties: *ref_16
-          example: *ref_17
+          additionalProperties: *ref_15
+          example: *ref_16
         access_token:
           type: string
           description: The OAuth access token for the connected account.
@@ -25090,13 +24851,13 @@ components:
           format: date-time
         scopes:
           description: The OAuth scopes granted for this connection.
-          example: *ref_18
+          example: *ref_17
           type: array
           items:
             type: string
         state:
           type: string
-          enum: *ref_19
+          enum: *ref_18
           description: >-
             Explicitly set the state of the connected account. When omitted, the
             state is derived from the token combination provided.
@@ -25110,7 +24871,7 @@ components:
             Provider refresh responses can update these values. Not accepted on
             update.
           additionalProperties: true
-          example: *ref_20
+          example: *ref_19
         connection_intent:
           type: string
           description: >-
@@ -25157,8 +24918,8 @@ components:
             revalidate unchanged configuration. Clearing salesforce_host falls
             back to login.salesforce.com, which may not work for sandbox or My
             Domain-only connections.
-          additionalProperties: *ref_16
-          example: *ref_17
+          additionalProperties: *ref_15
+          example: *ref_16
         access_token:
           type: string
           description: The OAuth access token for the connected account.
@@ -25176,13 +24937,13 @@ components:
           format: date-time
         scopes:
           description: The OAuth scopes granted for this connection.
-          example: *ref_18
+          example: *ref_17
           type: array
           items:
             type: string
         state:
           type: string
-          enum: *ref_19
+          enum: *ref_18
           description: >-
             Explicitly set the state of the connected account. When omitted, the
             state is derived from the token combination provided.
@@ -25823,9 +25584,9 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - role_slug
-      x-mutually-exclusive-body-groups: *ref_21
+      x-mutually-exclusive-body-groups: *ref_20
     UpdateUserlandUserOrganizationMembershipDto:
-      x-mutually-exclusive-body-groups: *ref_22
+      x-mutually-exclusive-body-groups: *ref_21
       oneOf:
         - type: object
           not:
@@ -25949,9 +25710,9 @@ components:
               type:
                 - object
                 - 'null'
-              additionalProperties: *ref_13
+              additionalProperties: *ref_12
               maxProperties: 50
-              example: &ref_24
+              example: &ref_23
                 timezone: America/New_York
               description: >-
                 Object containing metadata key/value pairs associated with the
@@ -26052,7 +25813,7 @@ components:
                   example: $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
                 password_hash_type:
                   type: string
-                  enum: &ref_25
+                  enum: &ref_24
                     - bcrypt
                     - firebase-scrypt
                     - ssha
@@ -26067,7 +25828,7 @@ components:
                   example: bcrypt
                 password_salt_position:
                   type: string
-                  enum: &ref_26
+                  enum: &ref_25
                     - prefix
                     - suffix
                   description: >-
@@ -26088,7 +25849,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - password
-      x-mutually-exclusive-body-groups: *ref_23
+      x-mutually-exclusive-body-groups: *ref_22
     UpdateUserlandUserDto:
       allOf:
         - type: object
@@ -26118,9 +25879,9 @@ components:
               type:
                 - object
                 - 'null'
-              additionalProperties: *ref_13
+              additionalProperties: *ref_12
               maxProperties: 50
-              example: *ref_24
+              example: *ref_23
               description: >-
                 Object containing metadata key/value pairs associated with the
                 user.
@@ -26202,7 +25963,7 @@ components:
                   example: $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
                 password_hash_type:
                   type: string
-                  enum: *ref_25
+                  enum: *ref_24
                   description: >-
                     The algorithm originally used to hash the password, used
                     when providing a `password_hash`. Required with
@@ -26210,7 +25971,7 @@ components:
                   example: bcrypt
                 password_salt_position:
                   type: string
-                  enum: *ref_26
+                  enum: *ref_25
                   description: >-
                     The position of the salt relative to the password when the
                     `password_hash` digest was computed: `prefix` for `hash(salt
@@ -26229,7 +25990,7 @@ components:
                         x-exclude-from-lint: true
                     required:
                       - password
-      x-mutually-exclusive-body-groups: *ref_27
+      x-mutually-exclusive-body-groups: *ref_26
     SendVerificationEmailDto:
       type: object
       properties:
@@ -26635,7 +26396,7 @@ components:
           description: The events that the Webhook Endpoint is subscribed to.
           items:
             type: string
-            enum: &ref_28
+            enum: &ref_27
               - agent.blueprint.created
               - agent.blueprint.deleted
               - agent.blueprint.updated
@@ -26671,6 +26432,9 @@ components:
               - radar.challenge_created
               - authentication.radar_risk_detected
               - authentication.reauthentication_succeeded
+              - authentication_factor.created
+              - authentication_factor.deleted
+              - authentication_factor.verified
               - api_key.created
               - api_key.revoked
               - api_key.updated
@@ -26785,7 +26549,7 @@ components:
           description: The events that the Webhook Endpoint is subscribed to.
           items:
             type: string
-            enum: *ref_28
+            enum: *ref_27
           example:
             - user.created
             - dsync.user.created
@@ -26835,6 +26599,246 @@ components:
       required:
         - organization_id
         - user_id
+    AuditLogEventActorDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Actor identifier.
+          example: user_TF4C5938
+        type:
+          type: string
+          description: Actor type.
+          example: user
+        name:
+          type: string
+          description: Optional actor name.
+          example: Jon Smith
+        metadata:
+          type: object
+          description: Additional data associated with the event or entity.
+          example:
+            owner: user_01GBTCQ2
+          maxProperties: 50
+          additionalProperties: false
+          patternProperties: &ref_28
+            ^[a-zA-Z0-9_-]{0,40}$:
+              anyOf:
+                - type: string
+                  maxLength: 500
+                - type: number
+                - type: boolean
+      required:
+        - id
+        - type
+    AuditLogEventTargetDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Target identifier.
+          example: user_TF4C5938
+        type:
+          type: string
+          description: Target type.
+          example: user
+        name:
+          type: string
+          description: Optional target name.
+          example: Jon Smith
+        metadata:
+          type: object
+          description: Additional data associated with the event or entity.
+          example:
+            owner: user_01GBTCQ2
+          maxProperties: 50
+          additionalProperties: false
+          patternProperties: *ref_28
+      required:
+        - id
+        - type
+    AuditLogEventContextDto:
+      type: object
+      properties:
+        location:
+          type: string
+          description: IP Address or some other geolocation identifier.
+          example: 123.123.123.123
+        user_agent:
+          type: string
+          description: User agent string.
+          example: Chrome/104.0.0.0
+      required:
+        - location
+    AuditLogEventDto:
+      type: object
+      properties:
+        action:
+          type: string
+          description: Identifier of what happened.
+          example: user.signed_in
+        occurred_at:
+          type: string
+          description: >-
+            ISO-8601 timestamp of when the action occurred. When omitted,
+            defaults to the time WorkOS receives the event. Explicit JSON null
+            is rejected.
+          example: '2026-02-02T16:35:39.317Z'
+          format: date-time
+        actor:
+          description: The entity that performed the action.
+          $ref: '#/components/schemas/AuditLogEventActorDto'
+        targets:
+          description: The resources affected by the action.
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogEventTargetDto'
+        context:
+          description: Additional context about where and how the action occurred.
+          $ref: '#/components/schemas/AuditLogEventContextDto'
+        metadata:
+          type: object
+          description: Additional data associated with the event or entity.
+          example:
+            owner: user_01GBTCQ2
+          maxProperties: 50
+          additionalProperties: false
+          patternProperties: *ref_28
+        version:
+          type: integer
+          description: What schema version the event is associated with.
+          example: 1
+      required:
+        - action
+        - actor
+        - targets
+        - context
+    AuditLogEventIngestionDto:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          description: The unique ID of the Organization.
+          example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+        event:
+          description: The audit log event to create.
+          $ref: '#/components/schemas/AuditLogEventDto'
+      required:
+        - organization_id
+        - event
+    AuditLogExportCreationDto:
+      type: object
+      properties:
+        organization_id:
+          type: string
+          description: The unique ID of the Organization.
+          example: org_01EHZNVPK3SFK441A1RGBFSHRT
+        range_start:
+          type: string
+          description: >-
+            ISO-8601 value for start of the export range. The range must span no
+            more than 31 days.
+          example: '2022-07-02T18:09:06.996Z'
+          format: date-time
+        range_end:
+          type: string
+          description: >-
+            ISO-8601 value for end of the export range. Must be no more than 31
+            days after the start.
+          example: '2022-08-02T18:09:06.996Z'
+          format: date-time
+        actions:
+          description: List of actions to filter against.
+          example:
+            - user.signed_in
+          type: array
+          items:
+            type: string
+        actors:
+          description: Deprecated. Use `actor_names` instead.
+          deprecated: true
+          example:
+            - Jon Smith
+          type: array
+          items:
+            type: string
+        actor_names:
+          description: List of actor names to filter against.
+          example:
+            - Jon Smith
+          type: array
+          items:
+            type: string
+        actor_ids:
+          description: List of actor IDs to filter against.
+          example:
+            - user_01GBZK5MP7TD1YCFQHFR22180V
+          type: array
+          items:
+            type: string
+        targets:
+          description: List of target types to filter against.
+          example:
+            - team
+          type: array
+          items:
+            type: string
+      required:
+        - organization_id
+        - range_start
+        - range_end
+    AuditLogSchemaActorDto:
+      type: object
+      properties:
+        metadata:
+          type: object
+          description: JSON schema for actor metadata.
+          example:
+            type: object
+            properties:
+              role:
+                type: string
+      required:
+        - metadata
+    AuditLogSchemaTargetDto:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The type of the target resource.
+          example: invoice
+        metadata:
+          type: object
+          description: Optional JSON schema for target metadata.
+          example:
+            type: object
+            properties:
+              cost:
+                type: number
+      required:
+        - type
+    AuditLogSchemaDto:
+      type: object
+      properties:
+        actor:
+          description: The metadata schema for the actor.
+          $ref: '#/components/schemas/AuditLogSchemaActorDto'
+        targets:
+          minItems: 1
+          description: The list of targets for the schema.
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLogSchemaTargetDto'
+        metadata:
+          type: object
+          description: Optional JSON schema for event metadata.
+          example:
+            type: object
+            properties:
+              transactionId:
+                type: string
+      required:
+        - targets
     TokenQueryDto:
       type: object
       properties:
@@ -27199,54 +27203,6 @@ components:
       required:
         - code
         - field
-    ErrorBodyWithCodeInstancePathErrors:
-      type: object
-      properties:
-        errors:
-          type: array
-          items:
-            $ref: '#/components/schemas/ErrorBodyWithCodeInstancePathError'
-          description: The list of validation errors.
-        message:
-          type: string
-          description: A human-readable description of the error.
-          example: Invalid Audit Log event.
-        code:
-          type: string
-          description: The error code identifying the type of error.
-          example: invalid_audit_log_event
-      required:
-        - errors
-        - message
-        - code
-    ErrorBodyWithCodeInstancePathError:
-      type: object
-      properties:
-        instancePath:
-          type: string
-          description: The JSON path to the invalid field in the event payload.
-          example: /targets
-      required:
-        - instancePath
-    ErrorBodyWithErrorMessageList:
-      type: object
-      properties:
-        message:
-          type: array
-          items:
-            type: string
-          description: >-
-            A list of human-readable error messages describing the validation
-            failures.
-          example:
-            - Invalid date range
-        error:
-          type: string
-          description: The error type.
-          example: Bad Request
-      required:
-        - message
-        - error
     TooManyFailedVerificationAttemptsErrorBodyWithRetryAfter:
       type: object
       properties:
@@ -27674,6 +27630,52 @@ components:
       required:
         - code
         - message
+    ErrorBodyWithErrorMessageList:
+      type: object
+      properties:
+        message:
+          type: array
+          items:
+            type: string
+          description: A list of validation error messages.
+          example:
+            - organization_id must be a string
+        error:
+          type: string
+          description: The error type.
+          example: Bad Request
+      required:
+        - message
+        - error
+    ErrorBodyWithCodeInstancePathErrors:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorBodyWithCodeInstancePathError'
+          description: The list of validation errors.
+        message:
+          type: string
+          description: A human-readable description of the error.
+          example: Invalid Audit Log event.
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_audit_log_event
+      required:
+        - errors
+        - message
+        - code
+    ErrorBodyWithCodeInstancePathError:
+      type: object
+      properties:
+        instancePath:
+          type: string
+          description: The JSON path to the invalid field in the event payload.
+          example: /targets
+      required:
+        - instancePath
     UnauthorizedErrorBody:
       type: object
       properties:
@@ -30461,62 +30463,6 @@ components:
         - created_at
         - updated_at
         - secret
-    AuditLogEventCreateResponse:
-      type: object
-      properties:
-        success:
-          type: boolean
-          description: Whether the Audit Log event was created successfully.
-          example: true
-      required:
-        - success
-    AuditLogExportJson:
-      type: object
-      properties:
-        object:
-          type: string
-          description: Distinguishes the Audit Log Export object.
-          example: audit_log_export
-          const: audit_log_export
-        id:
-          type: string
-          description: The unique ID of the Audit Log Export.
-          example: audit_log_export_01GBZK5MP7TD1YCFQHFR22180V
-        state:
-          type: string
-          enum:
-            - pending
-            - ready
-            - error
-            - expired
-          description: >-
-            The state of the export. Possible values: pending, ready, error,
-            expired.
-          example: ready
-        url:
-          type:
-            - string
-            - 'null'
-          description: >-
-            A URL to the CSV file. Only defined when the Audit Log Export is
-            ready.
-          example: https://exports.audit-logs.com/audit-log-exports/export.csv
-        created_at:
-          format: date-time
-          type: string
-          description: An ISO 8601 timestamp.
-          example: '2026-01-15T12:00:00.000Z'
-        updated_at:
-          format: date-time
-          type: string
-          description: An ISO 8601 timestamp.
-          example: '2026-01-15T12:00:00.000Z'
-      required:
-        - object
-        - id
-        - state
-        - created_at
-        - updated_at
     AuditLogsRetentionJson:
       type: object
       properties:
@@ -30531,112 +30477,6 @@ components:
           example: 30
       required:
         - retention_period_in_days
-    AuditLogSchemaJson:
-      type: object
-      properties:
-        object:
-          type: string
-          description: Distinguishes the Audit Log Schema object.
-          example: audit_log_schema
-          const: audit_log_schema
-        version:
-          type: integer
-          description: The version of the schema.
-          example: 1
-        actor:
-          type: object
-          properties:
-            metadata:
-              type: object
-              additionalProperties: {}
-              description: The JSON Schema definition for actor metadata.
-          required:
-            - metadata
-          description: The metadata schema for the actor.
-          example:
-            metadata:
-              type: object
-              properties:
-                role:
-                  type: string
-        targets:
-          type: array
-          items:
-            type: object
-            properties:
-              type:
-                type: string
-                description: The type of the target resource.
-                example: invoice
-              metadata:
-                type: object
-                additionalProperties: {}
-                description: Additional data associated with the event or entity.
-                example:
-                  type: object
-                  properties:
-                    cost:
-                      type: number
-            required:
-              - type
-          description: The list of targets for the schema.
-          example:
-            - type: invoice
-              metadata:
-                type: object
-                properties:
-                  cost:
-                    type: number
-        metadata:
-          type: object
-          additionalProperties: {}
-          description: Additional data associated with the event or entity.
-          example:
-            type: object
-            properties:
-              transactionId:
-                type: string
-        created_at:
-          format: date-time
-          type: string
-          description: The timestamp when the Audit Log Schema was created.
-          example: '2026-01-15T12:00:00.000Z'
-      required:
-        - object
-        - version
-        - targets
-        - created_at
-    AuditLogActionJson:
-      type: object
-      properties:
-        object:
-          type: string
-          description: Distinguishes the Audit Log Action object.
-          example: audit_log_action
-          const: audit_log_action
-        name:
-          type: string
-          description: Identifier of what action was taken.
-          example: user.viewed_invoice
-        schema:
-          $ref: '#/components/schemas/AuditLogSchemaJson'
-          description: The schema associated with the action.
-        created_at:
-          format: date-time
-          type: string
-          description: An ISO 8601 timestamp.
-          example: '2026-01-15T12:00:00.000Z'
-        updated_at:
-          format: date-time
-          type: string
-          description: An ISO 8601 timestamp.
-          example: '2026-01-15T12:00:00.000Z'
-      required:
-        - object
-        - name
-        - schema
-        - created_at
-        - updated_at
     AuthenticationChallenge:
       type: object
       properties:
@@ -30727,6 +30567,15 @@ components:
           required:
             - phone_number
           description: SMS-based authentication factor details.
+        last_verified_at:
+          format: date-time
+          type:
+            - string
+            - 'null'
+          description: >-
+            The timestamp when the authentication factor was last verified, or
+            `null` if it has never been verified.
+          example: null
         totp:
           type: object
           properties:
@@ -30783,6 +30632,7 @@ components:
         - object
         - id
         - type
+        - last_verified_at
         - created_at
         - updated_at
     AuthenticationFactor:
@@ -30819,6 +30669,15 @@ components:
           required:
             - phone_number
           description: SMS-based authentication factor details.
+        last_verified_at:
+          format: date-time
+          type:
+            - string
+            - 'null'
+          description: >-
+            The timestamp when the authentication factor was last verified, or
+            `null` if it has never been verified.
+          example: '2025-06-25T19:07:33.155Z'
         totp:
           type: object
           properties:
@@ -30852,6 +30711,7 @@ components:
         - object
         - id
         - type
+        - last_verified_at
         - created_at
         - updated_at
     AuthorizationCheck:
@@ -36246,6 +36106,93 @@ components:
                     - user_agent
                     - user_id
                     - email
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: authentication_factor.created
+                data:
+                  $ref: '#/components/schemas/AuthenticationFactor'
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: authentication_factor.deleted
+                data:
+                  $ref: '#/components/schemas/AuthenticationFactor'
+                  description: The event payload.
+                created_at:
+                  format: date-time
+                  type: string
+                  description: An ISO 8601 timestamp.
+                  example: '2026-01-15T12:00:00.000Z'
+                context:
+                  $ref: '#/components/schemas/EventContextDto'
+                object:
+                  type: string
+                  description: Distinguishes the Event object.
+                  const: event
+              required:
+                - id
+                - event
+                - data
+                - created_at
+                - object
+            - type: object
+              properties:
+                id:
+                  type: string
+                  description: Unique identifier for the event.
+                  example: event_01EHZNVPK3SFK441A1RGBFSHRT
+                event:
+                  type: string
+                  const: authentication_factor.verified
+                data:
+                  $ref: '#/components/schemas/AuthenticationFactor'
                   description: The event payload.
                 created_at:
                   format: date-time
@@ -50869,6 +50816,168 @@ components:
           example: eyJhbGciOiJSUzI1NiIsImtpZCI6InNlc3Npb24...
       required:
         - token
+    AuditLogEventCreateResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          description: Whether the Audit Log event was created successfully.
+          example: true
+      required:
+        - success
+    AuditLogExportJson:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Distinguishes the Audit Log Export object.
+          example: audit_log_export
+          const: audit_log_export
+        id:
+          type: string
+          description: The unique ID of the Audit Log Export.
+          example: audit_log_export_01GBZK5MP7TD1YCFQHFR22180V
+        state:
+          type: string
+          enum:
+            - pending
+            - ready
+            - error
+            - expired
+          description: >-
+            The state of the export. Possible values: pending, ready, error,
+            expired.
+          example: ready
+        url:
+          type:
+            - string
+            - 'null'
+          description: >-
+            A URL to the CSV file. Only defined when the Audit Log Export is
+            ready.
+          example: https://exports.audit-logs.com/audit-log-exports/export.csv
+        created_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - id
+        - state
+        - created_at
+        - updated_at
+    AuditLogSchemaJson:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Distinguishes the Audit Log Schema object.
+          example: audit_log_schema
+          const: audit_log_schema
+        version:
+          type: integer
+          description: The version of the schema.
+          example: 1
+        actor:
+          type: object
+          properties:
+            metadata:
+              type: object
+              additionalProperties: {}
+              description: The JSON Schema definition for actor metadata.
+          required:
+            - metadata
+          description: The metadata schema for the actor.
+          example:
+            metadata:
+              type: object
+              properties:
+                role:
+                  type: string
+        targets:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+                description: The type of the target resource.
+                example: invoice
+              metadata:
+                type: object
+                additionalProperties: {}
+                description: Additional data associated with the event or entity.
+                example:
+                  type: object
+                  properties:
+                    cost:
+                      type: number
+            required:
+              - type
+          description: The list of targets for the schema.
+          example:
+            - type: invoice
+              metadata:
+                type: object
+                properties:
+                  cost:
+                    type: number
+        metadata:
+          type: object
+          additionalProperties: {}
+          description: Additional data associated with the event or entity.
+          example:
+            type: object
+            properties:
+              transactionId:
+                type: string
+        created_at:
+          format: date-time
+          type: string
+          description: The timestamp when the Audit Log Schema was created.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - version
+        - targets
+        - created_at
+    AuditLogActionJson:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Distinguishes the Audit Log Action object.
+          example: audit_log_action
+          const: audit_log_action
+        name:
+          type: string
+          description: Identifier of what action was taken.
+          example: user.viewed_invoice
+        schema:
+          $ref: '#/components/schemas/AuditLogSchemaJson'
+          description: The schema associated with the action.
+        created_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - name
+        - schema
+        - created_at
+        - updated_at
     SsoAuthorizeUrlResponse:
       type: object
       properties:
