@@ -43,35 +43,6 @@ const config: OagenConfig = {
   emitterOptions: {
     node: {
       adoptMissingServices: true,
-      // DirectorySync exposes custom-attributes generics the OpenAPI spec
-      // cannot express (e.g. `DirectoryUserWithGroups<TCustomAttributes>`).
-      // Keep these hand-written declarations authoritative: the emitter skips
-      // generating them and routes imports/barrel exports to the existing file.
-      handOwnedTypes: [
-        // SDK generics, authentication helpers and their custom serializers.
-        'Profile', 'ProfileResponse', 'AuthenticationFactor', 'AuthenticationFactorResponse', 'AuthenticationFactorType',
-        'CreateUser', 'SendRadarSmsChallenge',
-        // Membership is shared with Authorization, events and Groups.
-        'OrganizationMembership', 'AuthorizationOrganizationMembership',
-        // Published Agent types include token grants and JWT claims absent from the spec.
-        'AgentBlueprint', 'AgentBlueprintEvent', 'AgentInstance', 'AgentInstanceSession',
-        'AgentRegistrationKind', 'AgentRegistrationStatus', 'AgentRegistrationClaim',
-        'AgentInstanceType', 'AgentInstanceSessionStatus', 'AgentBlueprintInvocableBy',
-        'AgentRegistration', 'AgentToken', 'AgentCredentialValidation', 'ClaimAttemptResponse',
-        // The SDK keeps legacy credential expiry dates and discriminated unions.
-        'DataIntegrationVendedCredential', 'DataIntegration',
-        // Historical control values still appear in existing Radar payloads.
-        'RadarStandaloneResponseControl',
-        'DefaultCustomAttributes',
-        'DirectoryUser',
-        'DirectoryUserResponse',
-        'DirectoryUserWithGroups',
-        'DirectoryUserWithGroupsResponse',
-        // Event-payload shapes (directory.* webhook events) the spec does not
-        // model; kept in hand-owned event-directory.{interface,serializer}.ts.
-        'EventDirectory',
-        'EventDirectoryResponse',
-      ],
       regenerateOwnedTests: true,
       operationOverrides: nodeOperationOverrides,
       // The spec reports raw directory states (linked/unlinked/...), but the

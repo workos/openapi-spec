@@ -39,7 +39,7 @@ test('Node keeps public names and discovers generated services from the SDK', ()
   assert.ok(!('ownedServices' in options));
   assert.ok(!('transportGeneratesIdempotencyKeys' in options));
   assert.ok(options.adoptMissingServices);
-  assert.ok(options.handOwnedTypes.includes('AgentRegistration'));
+  assert.ok(!('handOwnedTypes' in options));
   assert.equal(node.schemaNameTransform('Flag'), 'FeatureFlag');
   assert.equal(shared.schemaNameTransform('Flag'), 'Flag');
   assert.equal(node.fieldHints.Connection.connection_type, 'type');
