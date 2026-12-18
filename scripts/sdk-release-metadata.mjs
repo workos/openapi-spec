@@ -919,7 +919,28 @@ const BACKEND_ONLY_DIFF_KINDS = new Set([
 // while the release bumped minor — see model-added/enum-added, hardcoded the
 // same way.
 const ADDITIVE_DIFF_KINDS = new Set(['field-added', 'value-added']);
+// A change to the text of the spec (a `summary`, a `description`) changes the
+// comments that an emitter writes into the SDK, not the API. `oagen diff`
+// classifies each as `additive`, which reads as a feature here. A text change is
+// not a feature and not a break: record it as `fix`, so the SDK gets a patch
+// release that carries the new comments.
+const TEXT_DIFF_KINDS = new Set([
+  'field-description-changed',
+  'param-description-changed',
+  'value-description-changed',
+]);
+// The fact kinds that say only that text changed: the nested kinds above, and
+// the ones factsFromDiff makes from a `summaryChanged` or `descriptionChanged`
+// flag on a model, an enum, an operation or a service.
+const TEXT_FACT_KINDS = new Set([
+  ...TEXT_DIFF_KINDS,
+  'model-description-changed',
+  'enum-description-changed',
+  'operation-description-changed',
+  'service-description-changed',
+]);
 function capSeverity(kind, severity) {
+  if (TEXT_DIFF_KINDS.has(kind)) return 'fix';
   if (ADDITIVE_DIFF_KINDS.has(kind)) return 'additive';
   return BACKEND_ONLY_DIFF_KINDS.has(kind) && severity === 'breaking' ? 'fix' : severity;
 }
@@ -999,6 +1020,8 @@ export function factsFromDiff(diffReport, indexes) {
           detail = `Changed the type of \`${change.name}.${fieldChange.fieldName}\`.`;
         } else if (fieldChange.kind === 'field-format-changed') {
           detail = `Changed the format of \`${change.name}.${fieldChange.fieldName}\`.`;
+        } else if (fieldChange.kind === 'field-description-changed') {
+          detail = `Updated the description of \`${change.name}.${fieldChange.fieldName}\`.`;
         } else {
           detail = `Changed access for \`${change.name}.${fieldChange.fieldName}\`.`;
         }
@@ -1011,6 +1034,17 @@ export function factsFromDiff(diffReport, indexes) {
           modelName: change.name,
           ...(fieldChange.kind === 'field-required-changed' ? { madeRequired } : {}),
           detail,
+        });
+      }
+      // The model's own description: text only, like a field's.
+      if (change.descriptionChanged) {
+        addFact(facts, {
+          severity: 'fix',
+          ...scopeFields(scope),
+          kind: 'model-description-changed',
+          symbols: [change.name],
+          modelName: change.name,
+          detail: `Updated the description of \`${change.name}\`.`,
         });
       }
       // Some differ versions can report a modified model without a structured
@@ -1052,6 +1086,8 @@ export function factsFromDiff(diffReport, indexes) {
           detail = `Added ${enumDisplay(change.name, valueChange.valueName, indexes)} to \`${change.name}\`.`;
         } else if (valueChange.kind === 'value-removed') {
           detail = `Removed ${enumDisplay(change.name, valueChange.valueName, indexes)} from \`${change.name}\`.`;
+        } else if (valueChange.kind === 'value-description-changed') {
+          detail = `Updated the description of ${enumDisplay(change.name, valueChange.valueName, indexes)} in \`${change.name}\`.`;
         } else {
           detail = `Changed ${enumDisplay(change.name, valueChange.valueName, indexes)} in \`${change.name}\`.`;
         }
@@ -1063,6 +1099,17 @@ export function factsFromDiff(diffReport, indexes) {
           enumName: change.name,
           valueName: valueChange.valueName,
           detail,
+        });
+      }
+      // The enum's own description: text only, like a value's.
+      if (change.descriptionChanged) {
+        addFact(facts, {
+          severity: 'fix',
+          ...scopeFields(scope),
+          kind: 'enum-description-changed',
+          symbols: [change.name],
+          enumName: change.name,
+          detail: `Updated the description of \`${change.name}\`.`,
         });
       }
       if (facts.length === factCount) {
@@ -1094,12 +1141,16 @@ export function factsFromDiff(diffReport, indexes) {
       });
     } else if (change.kind === 'service-modified') {
       const scope = resolveServiceScope(change.name);
+      // `oagen diff` reports a service whose tag description changed as
+      // `service-modified` with `descriptionChanged`: text only.
       addFact(facts, {
         severity: 'fix',
         ...scopeFields(scope),
-        kind: change.kind,
+        kind: change.descriptionChanged ? 'service-description-changed' : change.kind,
         symbols: [change.name],
-        detail: `Updated service \`${change.name}\`.`,
+        detail: change.descriptionChanged
+          ? `Updated the description of service \`${change.name}\`.`
+          : `Updated service \`${change.name}\`.`,
       });
     } else if (change.kind === 'operation-added') {
       const scope = resolveServiceScope(change.serviceName);
@@ -1123,13 +1174,16 @@ export function factsFromDiff(diffReport, indexes) {
       const scope = resolveServiceScope(change.serviceName);
       const factCount = facts.length;
       for (const paramChange of change.paramChanges ?? []) {
-        const severity = paramChange.classification;
+        // A parameter keeps the classification of the differ. A text change is
+        // the exception: it is a fix.
+        const severity = capSeverity(paramChange.kind, paramChange.classification);
         const param = `\`${change.serviceName}.${change.operationName}.${paramChange.paramName}\``;
         let detail;
         if (paramChange.kind === 'param-added') detail = `Added parameter ${param}.`;
         else if (paramChange.kind === 'param-removed') detail = `Removed parameter ${param}.`;
         else if (paramChange.kind === 'param-required-changed') detail = `Changed required status for parameter ${param}.`;
         else if (paramChange.kind === 'param-default-changed') detail = `Changed default for parameter ${param}.`;
+        else if (paramChange.kind === 'param-description-changed') detail = `Updated the description of parameter ${param}.`;
         else detail = `Changed parameter ${param}.`;
         addFact(facts, {
           severity,
@@ -1192,6 +1246,17 @@ export function factsFromDiff(diffReport, indexes) {
           kind,
           symbols: [change.serviceName, change.operationName],
           detail: operationDetail(change, indexes, `Changed ${label} for`),
+        });
+      }
+      // The operation's own summary or description: text only. One fact for
+      // the operation, whichever of the two changed.
+      if (change.summaryChanged || change.descriptionChanged) {
+        addFact(facts, {
+          severity: 'fix',
+          ...scopeFields(scope),
+          kind: 'operation-description-changed',
+          symbols: [change.serviceName, change.operationName],
+          detail: operationDetail(change, indexes, 'Updated the documentation of'),
         });
       }
       // An operation may be modified only in an SDK-opaque response detail that
@@ -1803,8 +1868,12 @@ function summaryForGroup(group) {
       .replace(/^Added /, 'Add ')
       .replace(/^Removed /, 'Remove ')
       .replace(/^Made /, 'Make ')
-      .replace(/^Changed /, 'Change ');
+      .replace(/^Changed /, 'Change ')
+      .replace(/^Updated /, 'Update ');
   }
+
+  // Several facts, each about text only: say so, in place of "API surface".
+  if (facts.every((fact) => TEXT_FACT_KINDS.has(fact.kind))) return `Update ${label} documentation`;
 
   const removedOnly = facts.every((fact) => ['model-removed', 'enum-removed', 'value-removed', 'field-removed'].includes(fact.kind));
   if (removedOnly) return `Remove ${label} API surface`;
