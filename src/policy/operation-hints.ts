@@ -51,6 +51,11 @@ export const operationHints: Record<string, OperationHint> = {
   },
   'GET /user_management/sessions/logout': { name: 'get_logout_url', urlBuilder: true },
 
+  // -- User Management -- AuthKit settings --------------------------------------
+  // An environment has one settings object. The path ends in a plural word, so
+  // the verb heuristic would derive `list_settings`.
+  'GET /user_management/settings': { name: 'get_settings' },
+
   // -- Admin Portal -------------------------------------------------------------
   'POST /portal/generate_link': { name: 'generate_link' },
   'POST /portal/revoke_link': { name: 'revoke_link' },
