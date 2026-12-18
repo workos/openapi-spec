@@ -516,3 +516,55 @@ test('removing the provider tag stages Pipes for SDK generation', async () => {
   const { manifest } = buildSpecChanges({ report, mountRules });
   assert.deepEqual(manifest.changedServices.map(({ service }) => service), ['Pipes']);
 });
+
+// ── Text-only spec changes ───────────────────────────────────────────────────
+// `oagen diff` reports a summary or a description that changed. The SDK's
+// comments change with it, so the service must be pending, as a fix.
+test('a spec change of text only marks its service as changed, with fix severity', () => {
+  const textOnly = (operationName, over = {}) => ({
+    kind: 'operation-modified',
+    serviceName: 'Vault',
+    operationName,
+    paramChanges: [],
+    descriptionChanged: true,
+    classification: 'additive',
+    ...over,
+  });
+  const report = {
+    changes: [textOnly('dataKey'), textOnly('decrypt'), textOnly('rekey', { summaryChanged: true })],
+  };
+  const { manifest } = buildSpecChanges({ report, mountRules: MOUNT_RULES });
+  assert.deepEqual(serviceMetadata(manifest), [
+    { service: 'Vault', specHasBreaking: false, sdkSeverity: 'fix', hasBreaking: false },
+  ]);
+  assert.deepEqual(
+    manifest.changedServices[0].entries.map(({ prefix, summary }) => ({ prefix, summary })),
+    [{ prefix: 'fix', summary: 'Update vault documentation' }],
+  );
+});
+
+test('a field description change marks each service that owns the model, as a fix and not a feature', () => {
+  const ir = {
+    services: [
+      { name: 'Vault', operations: [{ name: 'getObject', response: { kind: 'model', name: 'SharedEnvelope' } }] },
+      { name: 'Connections', operations: [{ name: 'getConn', response: { kind: 'model', name: 'SharedEnvelope' } }] },
+    ],
+    models: [{ name: 'SharedEnvelope', fields: [{ name: 'message', type: { kind: 'primitive', type: 'string' } }] }],
+  };
+  const report = {
+    changes: [
+      {
+        kind: 'model-modified',
+        name: 'SharedEnvelope',
+        fieldChanges: [{ kind: 'field-description-changed', fieldName: 'message', classification: 'additive' }],
+        deprecatedChanged: false,
+        classification: 'additive',
+      },
+    ],
+  };
+  const { manifest } = buildSpecChanges({ report, irs: [ir, ir], mountRules: MOUNT_RULES });
+  assert.deepEqual(serviceMetadata(manifest), [
+    { service: 'SSO', specHasBreaking: false, sdkSeverity: 'fix', hasBreaking: false },
+    { service: 'Vault', specHasBreaking: false, sdkSeverity: 'fix', hasBreaking: false },
+  ]);
+});

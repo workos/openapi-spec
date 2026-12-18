@@ -1478,3 +1478,211 @@ test('sdk-behavior-changes-held.mjs filters stdin for a public-client SDK and pa
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ── Text changes ─────────────────────────────────────────────────────────────
+// `oagen diff` reports a `summary` or a `description` that changed, each as an
+// additive entry. The text is a comment in the SDK, not API: every such fact is
+// a `fix`, with its own wording, and never a `feat`.
+const TEXT_INDEXES = {
+  ...EMPTY_INDEXES,
+  operationByKey: new Map([['Vault.rekey', { httpMethod: 'post', path: '/vault/v1/keys/rekey' }]]),
+};
+const shownFacts = (report) =>
+  factsFromDiff(report, TEXT_INDEXES).map(({ prefix, kind, symbols, detail }) => ({ prefix, kind, symbols, detail }));
+const textOnlyOperation = (over = {}) => ({
+  kind: 'operation-modified',
+  serviceName: 'Vault',
+  operationName: 'rekey',
+  paramChanges: [],
+  classification: 'additive',
+  ...over,
+});
+
+test('a field description change is a fix with its own wording, not "Changed access"', () => {
+  const report = {
+    changes: [
+      {
+        kind: 'model-modified',
+        name: 'ErrorBodyWithErrorMessageList',
+        fieldChanges: [
+          {
+            kind: 'field-description-changed',
+            fieldName: 'message',
+            classification: 'additive',
+            oldDescription: 'A list of human-readable error messages.',
+            newDescription: 'A list of validation error messages.',
+          },
+        ],
+        deprecatedChanged: false,
+        classification: 'additive',
+      },
+    ],
+  };
+  assert.deepEqual(shownFacts(report), [
+    {
+      prefix: 'fix',
+      kind: 'field-description-changed',
+      symbols: ['ErrorBodyWithErrorMessageList', 'message'],
+      detail: 'Updated the description of `ErrorBodyWithErrorMessageList.message`.',
+    },
+  ]);
+});
+
+test('a parameter description change is a fix, and a real parameter change beside it keeps its severity', () => {
+  const report = {
+    changes: [
+      textOnlyOperation({
+        paramChanges: [
+          { kind: 'param-description-changed', paramName: 'context', paramLocation: 'query', classification: 'additive' },
+          { kind: 'param-added', paramName: 'key_id', paramLocation: 'query', classification: 'additive' },
+        ],
+      }),
+    ],
+  };
+  assert.deepEqual(shownFacts(report), [
+    {
+      prefix: 'fix',
+      kind: 'param-description-changed',
+      symbols: ['Vault', 'rekey', 'context'],
+      detail: 'Updated the description of parameter `Vault.rekey.context`.',
+    },
+    {
+      prefix: 'feat',
+      kind: 'param-added',
+      symbols: ['Vault', 'rekey', 'key_id'],
+      detail: 'Added parameter `Vault.rekey.key_id`.',
+    },
+  ]);
+});
+
+test('an enum value description change is a fix', () => {
+  const report = {
+    changes: [
+      {
+        kind: 'enum-modified',
+        name: 'PetStatus',
+        valueChanges: [{ kind: 'value-description-changed', valueName: 'SOLD', classification: 'additive' }],
+        deprecatedChanged: false,
+        classification: 'additive',
+      },
+    ],
+  };
+  assert.deepEqual(shownFacts(report), [
+    {
+      prefix: 'fix',
+      kind: 'value-description-changed',
+      symbols: ['PetStatus', 'SOLD'],
+      detail: 'Updated the description of `SOLD` in `PetStatus`.',
+    },
+  ]);
+});
+
+test('an operation whose summary and description changed gives one fix fact that names the endpoint', () => {
+  const report = {
+    changes: [
+      textOnlyOperation({
+        summaryChanged: true,
+        oldSummary: 'Re-encrypt a data key',
+        newSummary: 'Rekey a data key',
+        descriptionChanged: true,
+      }),
+    ],
+  };
+  assert.deepEqual(shownFacts(report), [
+    {
+      prefix: 'fix',
+      kind: 'operation-description-changed',
+      symbols: ['Vault', 'rekey'],
+      detail: 'Updated the documentation of endpoint `POST /vault/v1/keys/rekey`.',
+    },
+  ]);
+});
+
+test('the description of a model, an enum and a service is a fix that says what changed', () => {
+  const report = {
+    changes: [
+      { kind: 'model-modified', name: 'DataKey', fieldChanges: [], descriptionChanged: true, classification: 'additive' },
+      { kind: 'enum-modified', name: 'KeyState', valueChanges: [], descriptionChanged: true, classification: 'additive' },
+      { kind: 'service-modified', name: 'Vault', descriptionChanged: true, classification: 'additive' },
+    ],
+  };
+  assert.deepEqual(shownFacts(report), [
+    { prefix: 'fix', kind: 'model-description-changed', symbols: ['DataKey'], detail: 'Updated the description of `DataKey`.' },
+    { prefix: 'fix', kind: 'enum-description-changed', symbols: ['KeyState'], detail: 'Updated the description of `KeyState`.' },
+    {
+      prefix: 'fix',
+      kind: 'service-description-changed',
+      symbols: ['Vault'],
+      detail: 'Updated the description of service `Vault`.',
+    },
+  ]);
+});
+
+test('a text change beside a new field gives a feature entry and a fix entry, each with its own facts', () => {
+  const report = {
+    changes: [
+      {
+        kind: 'model-modified',
+        name: 'DataKey',
+        fieldChanges: [
+          { kind: 'field-added', fieldName: 'key_id', classification: 'additive' },
+          { kind: 'field-description-changed', fieldName: 'encrypted_keys', classification: 'additive' },
+        ],
+        descriptionChanged: true,
+        classification: 'additive',
+      },
+    ],
+  };
+  assert.deepEqual(
+    shownFacts(report).map(({ prefix, kind }) => `${prefix} ${kind}`),
+    ['feat field-added', 'fix field-description-changed', 'fix model-description-changed'],
+  );
+});
+
+test('entries for text only read as documentation: one fact gives its own line, several give one summary', () => {
+  const one = entriesFromGroups(
+    groupFacts(factsFromDiff({ changes: [textOnlyOperation({ summaryChanged: true })] }, TEXT_INDEXES)),
+    [],
+  );
+  assert.deepEqual(
+    one.map(({ prefix, scope, summary }) => ({ prefix, scope, summary })),
+    [{ prefix: 'fix', scope: 'vault', summary: 'Update the documentation of endpoint `POST /vault/v1/keys/rekey`' }],
+  );
+
+  const several = entriesFromGroups(
+    groupFacts(
+      factsFromDiff(
+        {
+          changes: [
+            textOnlyOperation({ descriptionChanged: true }),
+            textOnlyOperation({ operationName: 'decrypt', descriptionChanged: true }),
+            { kind: 'service-modified', name: 'Vault', descriptionChanged: true, classification: 'additive' },
+          ],
+        },
+        TEXT_INDEXES,
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    several.map(({ prefix, scope, summary, changes }) => ({ prefix, scope, summary, facts: changes.length })),
+    [{ prefix: 'fix', scope: 'vault', summary: 'Update vault documentation', facts: 3 }],
+  );
+});
+
+test('a report from an oagen that reports no text gives the facts that it gave before', () => {
+  // No text kind and no text flag: the mapping adds nothing.
+  const report = {
+    changes: [
+      textOnlyOperation({ responseChanged: true }),
+      { kind: 'service-modified', name: 'Vault', classification: 'additive' },
+    ],
+  };
+  assert.deepEqual(
+    shownFacts(report).map(({ prefix, kind, detail }) => ({ prefix, kind, detail })),
+    [
+      { prefix: 'feat', kind: 'response-changed', detail: 'Changed response for `Vault.rekey`.' },
+      { prefix: 'fix', kind: 'service-modified', detail: 'Updated service `Vault`.' },
+    ],
+  );
+});
