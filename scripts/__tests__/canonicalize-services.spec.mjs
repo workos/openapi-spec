@@ -4,7 +4,9 @@ import {
   buildServiceIndex,
   canonicalizeServices,
   coversAllServices,
+  EXIT_NO_SURFACE_SERVICE,
   loadMountRules,
+  narrowToSurface,
   parseCsv,
   retiredServiceAliases,
 } from "../canonicalize-services.mjs";
@@ -204,4 +206,69 @@ test("the policy mount rules fold PipesProvider onto Pipes", async () => {
   const index = buildServiceIndex(RETIRED_TAG_OPERATIONS);
   assert.deepEqual(canonicalizeServices(["PipesProvider"], index, mountRules), ["Pipes"]);
   assert.equal(retiredServiceAliases(index, mountRules).PipesProvider, "Pipes");
+});
+
+// A public-client run (`oagen generate --public-client`) validates the
+// selection against the public-client surface. The surface holds some of the
+// operations of the full spec, thus it has fewer post-mount services.
+const SURFACE_OPERATIONS = [
+  { service: "UserManagement", mountOn: null, path: "/user_management/authorize" },
+  { service: "SSO", mountOn: null, path: "/sso/authorize" },
+];
+
+test("narrowToSurface removes a service that the surface does not hold", () => {
+  const index = buildServiceIndex(OPERATIONS);
+  const surface = buildServiceIndex(SURFACE_OPERATIONS);
+  assert.deepEqual(narrowToSurface(["Vault", "SSO", "Organizations"], index, surface), {
+    services: ["SSO"],
+    dropped: ["Vault", "Organizations"],
+  });
+});
+
+test("a partial selection that holds each surface service covers the surface", () => {
+  const index = buildServiceIndex(OPERATIONS);
+  const surface = buildServiceIndex(SURFACE_OPERATIONS);
+  // The dispatch that failed: some services of the full spec, with each
+  // service of the surface among them. It does not cover the full spec.
+  const canonical = canonicalizeServices(
+    ["Organizations", "Connections", "UserManagementRedirectUris", "Vault"],
+    index,
+  );
+  assert.equal(coversAllServices(canonical, index), false);
+  const { services } = narrowToSurface(canonical, index, surface);
+  assert.deepEqual(services, ["SSO", "UserManagement"]);
+  assert.equal(coversAllServices(services, surface), true);
+});
+
+test("narrowToSurface keeps one surface service as a scoped selection", () => {
+  const index = buildServiceIndex(OPERATIONS);
+  const surface = buildServiceIndex(SURFACE_OPERATIONS);
+  const { services } = narrowToSurface(["Vault", "SSO"], index, surface);
+  assert.deepEqual(services, ["SSO"]);
+  assert.equal(coversAllServices(services, surface), false);
+});
+
+test("narrowToSurface gives an empty selection when no selected service is on the surface", () => {
+  const index = buildServiceIndex(OPERATIONS);
+  const surface = buildServiceIndex(SURFACE_OPERATIONS);
+  assert.deepEqual(narrowToSurface(["Vault", "AuditLogs"], index, surface), {
+    services: [],
+    dropped: ["Vault", "AuditLogs"],
+  });
+});
+
+test("narrowToSurface keeps a name that no roster has (typos still fail loudly)", () => {
+  const index = buildServiceIndex(OPERATIONS);
+  const surface = buildServiceIndex(SURFACE_OPERATIONS);
+  const { services, dropped } = narrowToSurface(["Vualt", "Vault", "SSO"], index, surface);
+  assert.deepEqual(services, ["Vualt", "SSO"]);
+  assert.deepEqual(dropped, ["Vault"]);
+  // The typo keeps the run scoped, thus `oagen generate` rejects it.
+  assert.equal(coversAllServices(services, surface), false);
+});
+
+test("sdk-generate.sh reads the same exit status for an empty surface selection", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const script = await readFile(new URL("../sdk-generate.sh", import.meta.url), "utf8");
+  assert.match(script, new RegExp(`"\\$CANONICALIZE_STATUS" -eq ${EXIT_NO_SURFACE_SERVICE} \\]\\]`));
 });

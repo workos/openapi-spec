@@ -28,7 +28,17 @@
  * `OrganizationsDataProviders` folding onto `Pipes`: the client drops the old
  * accessor, and a scoped run would leave its test on disk calling it).
  *
- * CLI:  node scripts/canonicalize-services.mjs --spec <path> --services <csv>
+ * `oagen generate --public-client` narrows the spec to the public-client
+ * surface before it validates `--services`. That surface holds fewer services
+ * than the full spec (`SSO` and `UserManagement` for the mobile SDKs). A batch
+ * selects services from the full roster, thus a partial selection can name a
+ * service that the surface does not hold, and oagen rejects the run. With
+ * `--public-client`, this script removes each such name from the selection
+ * (`narrowToSurface`). The cover-all check then uses the roster of the surface.
+ * When no selected service is on the surface, the script prints nothing and
+ * exits with `EXIT_NO_SURFACE_SERVICE`: the SDK has nothing to generate.
+ *
+ * CLI:  node scripts/canonicalize-services.mjs --spec <path> --services <csv> [--public-client]
  *       → prints the canonical, de-duplicated CSV to stdout.
  * On any resolve failure it warns on stderr and echoes the input unchanged, so
  * the guardrail can only help, never introduce a new failure mode.
@@ -36,6 +46,13 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { resolveMountTarget } from "@workos/oagen";
+
+/**
+ * Exit status for a selection that holds no service of the public-client
+ * surface. The caller must not run `oagen generate`: an empty list means full
+ * generation, and that writes services that the batch did not select.
+ */
+export const EXIT_NO_SURFACE_SERVICE = 3;
 
 /**
  * Index `oagen resolve` output into the two facts canonicalization needs.
@@ -127,6 +144,29 @@ function retiredTarget(name, index, mountRules) {
 }
 
 /**
+ * Limit a canonical selection to the services of a narrowed surface.
+ *
+ * `index` is the roster of the full spec. `surface` is the roster that
+ * `oagen generate` validates against (the public-client surface). A name that
+ * the full spec has and the surface does not have is a valid selection for
+ * other SDKs, thus it goes to `dropped`. A name that no roster has stays in
+ * `services`, and `oagen generate` rejects it (a typo still fails).
+ * @param {string[]} canonical
+ * @param {{ postMount: Set<string> }} index
+ * @param {{ postMount: Set<string> }} surface
+ * @returns {{ services: string[], dropped: string[] }}
+ */
+export function narrowToSurface(canonical, index, surface) {
+  const services = [];
+  const dropped = [];
+  for (const name of canonical) {
+    if (index.postMount.has(name) && !surface.postMount.has(name)) dropped.push(name);
+    else services.push(name);
+  }
+  return { services, dropped };
+}
+
+/**
  * Aliases for the tags that the spec no longer has: tag → post-mount service.
  *
  * `serviceAliases` in `@workos/openapi-spec/services` comes from the tags of
@@ -185,12 +225,14 @@ export function parseCsv(csv) {
     .filter(Boolean);
 }
 
-function resolveOperations(spec) {
-  const raw = execFileSync(
-    "npx",
-    ["oagen", "resolve", "--spec", spec, "--format", "json"],
-    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "inherit"] },
-  );
+function resolveOperations(spec, { publicClient = false } = {}) {
+  const args = ["oagen", "resolve", "--spec", spec, "--format", "json"];
+  if (publicClient) args.push("--public-client");
+  const raw = execFileSync("npx", args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: ["ignore", "pipe", "inherit"],
+  });
   const ops = JSON.parse(raw);
   if (!Array.isArray(ops)) throw new Error("oagen resolve did not return an array");
   return ops;
@@ -199,9 +241,11 @@ function resolveOperations(spec) {
 async function main(argv) {
   let spec = "spec/open-api-spec.yaml";
   let servicesCsv = "";
+  let publicClient = false;
   for (let i = 2; i < argv.length; i++) {
     if (argv[i] === "--spec") spec = argv[++i];
     else if (argv[i] === "--services") servicesCsv = argv[++i];
+    else if (argv[i] === "--public-client") publicClient = true;
   }
 
   const input = parseCsv(servicesCsv);
@@ -224,10 +268,33 @@ async function main(argv) {
 
   try {
     const index = buildServiceIndex(resolveOperations(spec));
-    const canonical = canonicalizeServices(input, index, mountRules);
-    if (coversAllServices(canonical, index)) {
+    let canonical = canonicalizeServices(input, index, mountRules);
+    // The roster that `oagen generate` validates the selection against.
+    let roster = index;
+    if (publicClient) {
+      roster = buildServiceIndex(resolveOperations(spec, { publicClient: true }));
+      // An empty surface is a defect of the spec or the config. Keep the list
+      // as it is, and let `oagen generate` report the defect.
+      if (roster.postMount.size === 0) throw new Error("the public-client surface has no service");
+      const narrowed = narrowToSurface(canonical, index, roster);
+      if (narrowed.dropped.length > 0) {
+        process.stderr.write(
+          `canonicalize-services: the public-client surface does not hold ${narrowed.dropped.join(", ")}; ` +
+            "removed from the selection\n",
+        );
+      }
+      canonical = narrowed.services;
+      if (canonical.length === 0) {
+        process.stderr.write(
+          "canonicalize-services: no selected service is on the public-client surface\n",
+        );
+        process.exitCode = EXIT_NO_SURFACE_SERVICE;
+        return;
+      }
+    }
+    if (coversAllServices(canonical, roster)) {
       process.stderr.write(
-        `canonicalize-services: selection covers all ${index.postMount.size} services; ` +
+        `canonicalize-services: selection covers all ${roster.postMount.size} services; ` +
           "running unscoped so oagen prunes orphaned files\n",
       );
       process.stdout.write("");

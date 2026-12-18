@@ -45,9 +45,27 @@ done
 # a scoped run disables oagen's pruner, so a resource a mount rule folded away
 # would leave its orphaned resource + test files on disk, still calling a client
 # accessor the regenerated client no longer has.
+#
+# A public-client run validates the selection against the public-client
+# surface, which holds fewer services than the full spec. canonicalize-services
+# gets --public-client and removes the services that the surface does not hold.
+# Exit status 3 (EXIT_NO_SURFACE_SERVICE) means that no selected service is on
+# the surface. The SDK then has nothing to generate, and the script stops after
+# the argument checks below. Full generation is not correct there: it writes
+# services that the batch did not select.
+NOTHING_IN_SCOPE=""
 if [[ -n "$SERVICES" ]]; then
-  SERVICES="$(node "$(dirname "$0")/canonicalize-services.mjs" --spec "$SPEC" --services "$SERVICES")"
-  if [[ -n "$SERVICES" ]]; then
+  CANONICALIZE_ARGS=(--spec "$SPEC" --services "$SERVICES")
+  if [[ -n "$PUBLIC_CLIENT" ]]; then
+    CANONICALIZE_ARGS+=(--public-client)
+  fi
+  CANONICALIZE_STATUS=0
+  SERVICES="$(node "$(dirname "$0")/canonicalize-services.mjs" "${CANONICALIZE_ARGS[@]}")" || CANONICALIZE_STATUS=$?
+  if [[ "$CANONICALIZE_STATUS" -eq 3 ]]; then
+    NOTHING_IN_SCOPE="1"
+  elif [[ "$CANONICALIZE_STATUS" -ne 0 ]]; then
+    exit "$CANONICALIZE_STATUS"
+  elif [[ -n "$SERVICES" ]]; then
     EXTRA_ARGS+=(--services "$SERVICES")
   fi
 fi
@@ -72,6 +90,11 @@ fi
 if [[ -z "$OUTPUT" ]]; then
   echo "error: required option '--output <dir>' not specified" >&2
   exit 1
+fi
+
+if [[ -n "$NOTHING_IN_SCOPE" ]]; then
+  echo "sdk-generate.sh: no selected service is on the public-client surface; nothing to generate for $LANG"
+  exit 0
 fi
 
 # Default namespace: WorkOS for languages whose namespace is a cased type/module
