@@ -17,6 +17,8 @@ const nodeOperationOverrides = require('./operationOverrides.node.json') as Reco
     methodName?: string;
     mountOn?: string;
     optionsType?: string;
+    pathFieldMap?: Record<string, string>;
+    responseModel?: string;
     bodyFieldMap?: Record<string, string>;
     returnType?: string;
     returnDataProperty?: string;
@@ -40,27 +42,7 @@ const config: OagenConfig = {
   modelHints,
   emitterOptions: {
     node: {
-      // Existing workos-node services remain hand-maintained unless their
-      // files were already oagen-managed. Missing generated surfaces are
-      // adopted from the spec automatically so new APIs don't require a
-      // service-by-service allowlist.
       adoptMissingServices: true,
-      ownedServices: ['Groups', 'Webhooks', 'Radar', 'Connect', 'Vault', 'AdminPortal', 'MultiFactorAuth', 'Widgets', 'OrganizationDomains', 'Pipes', 'DirectorySync', 'AuditLogs', 'Organizations'],
-      // DirectorySync exposes custom-attributes generics the OpenAPI spec
-      // cannot express (e.g. `DirectoryUserWithGroups<TCustomAttributes>`).
-      // Keep these hand-written declarations authoritative: the emitter skips
-      // generating them and routes imports/barrel exports to the existing file.
-      handOwnedTypes: [
-        'DefaultCustomAttributes',
-        'DirectoryUser',
-        'DirectoryUserResponse',
-        'DirectoryUserWithGroups',
-        'DirectoryUserWithGroupsResponse',
-        // Event-payload shapes (directory.* webhook events) the spec does not
-        // model; kept in hand-owned event-directory.{interface,serializer}.ts.
-        'EventDirectory',
-        'EventDirectoryResponse',
-      ],
       regenerateOwnedTests: true,
       operationOverrides: nodeOperationOverrides,
       // The spec reports raw directory states (linked/unlinked/...), but the
