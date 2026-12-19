@@ -20542,6 +20542,58 @@ paths:
       summary: List providers for a user
       tags:
         - user-management.data-providers
+  /user_management/users/{user_id}/pending_auths/revoke:
+    post:
+      description: Revoke pending authentications of the specified types for a user.
+      operationId: PendingAuthsController_revoke
+      parameters:
+        - name: user_id
+          required: true
+          in: path
+          description: The ID of the user.
+          schema:
+            example: user_01E4ZCR3C56J083X43JQXF3JK5
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                types:
+                  type: array
+                  items:
+                    type: string
+                    const: application_consent
+                  minItems: 1
+                  description: >-
+                    The types of pending authentications to revoke.
+                    `application_consent` revokes in-flight Connect consent
+                    screens and external authentication redirects.
+                  example:
+                    - application_consent
+              required:
+                - types
+              additionalProperties: false
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+      summary: Revoke pending authentications
+      tags:
+        - user-management.users.authorized-applications
   /user_management/users/{userlandUserId}/auth_factors:
     post:
       description: >-
