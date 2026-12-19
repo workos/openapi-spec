@@ -1098,6 +1098,7 @@ export function factsFromDiff(diffReport, indexes) {
           symbols: [change.name, valueChange.valueName],
           enumName: change.name,
           valueName: valueChange.valueName,
+          valueDisplay: enumDisplay(change.name, valueChange.valueName, indexes),
           detail,
         });
       }
@@ -1847,6 +1848,28 @@ export function groupFacts(facts) {
   });
 }
 
+// A summary names no more than this number of enum values. It gives a count
+// for a larger number.
+const MAX_SUMMARY_VALUES = 3;
+
+function joinList(items) {
+  if (items.length <= 2) return items.join(' and ');
+  return `${items.slice(0, -1).join(', ')}, and ${items[items.length - 1]}`;
+}
+
+// The summary of a group that only adds enum values. It names the values and
+// the enum, because "Add SSO API surface" for three new values of one enum
+// reads as a new API. The scope label names the enums when there are two or
+// more. Null when a fact does not name its enum or its value.
+function summaryForAddedValues(facts, label) {
+  if (facts.some((fact) => !fact.enumName || !fact.valueDisplay)) return null;
+  const values = unique(facts.map((fact) => fact.valueDisplay));
+  const enums = unique(facts.map((fact) => fact.enumName));
+  const what = values.length <= MAX_SUMMARY_VALUES ? joinList(values) : `${values.length} values`;
+  const where = enums.length === 1 ? code(enums[0]) : `${label} enums`;
+  return `Add ${what} to ${where}`;
+}
+
 function summaryForGroup(group) {
   const facts = group.facts;
   const label = labelForScope(group.scope);
@@ -1884,9 +1907,11 @@ function summaryForGroup(group) {
   if (addedOnly) {
     const hasOperation = kinds.has('operation-added');
     const hasModel = kinds.has('model-added');
-    const hasEnumValue = kinds.has('value-added');
     if (hasOperation && hasModel) return `Add ${label} operations and models`;
-    if (hasEnumValue && facts.length === 1) return facts[0].detail.replace(/\.$/, '').replace(/^Added /, 'Add ');
+    if (kinds.size === 1 && kinds.has('value-added')) {
+      const valuesSummary = summaryForAddedValues(facts, label);
+      if (valuesSummary) return valuesSummary;
+    }
     return `Add ${label} API surface`;
   }
 
