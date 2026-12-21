@@ -25151,7 +25151,9 @@ components:
       properties:
         value:
           type: string
-          description: The PEM-encoded X.509 certificate.
+          description: >-
+            The PEM-encoded X.509 certificate. Must use an RSA key of at least
+            2048 bits or an ECDSA key on P-384 or P-521.
           example: '-----BEGIN CERTIFICATE-----MIIC...-----END CERTIFICATE-----'
       required:
         - value
@@ -27151,6 +27153,7 @@ components:
         - user_not_member_of_organization
         - user_session_ended
         - verification_id_required
+        - weak_certificate_key
         - wildcard_default_redirect_uri_not_allowed
         - wrong_account
     ErrorBodyWithCode:
