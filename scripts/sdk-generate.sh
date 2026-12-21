@@ -28,6 +28,10 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$LANG" == "node" ]]; then
+  EXTRA_ARGS+=(--config oagen.node.config.ts)
+fi
+
 # Scoped generation: forward --services to `oagen generate`. Absent (or empty)
 # means full generation — no flag is appended, preserving the default behavior
 # every existing caller relies on. An unknown service makes oagen exit non-zero
@@ -239,7 +243,9 @@ for rel in manifest_src:
         continue
     src = head / rel
     dst = output / rel
-    if not src.exists():
+    # A scoped run leaves new manifest files untracked. Never replace
+    # existing files containing local edits or preserved SDK regions.
+    if not src.is_file() or dst.exists() or dst.is_symlink():
         continue
     dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, dst)
