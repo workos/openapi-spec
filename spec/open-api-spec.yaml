@@ -11634,10 +11634,10 @@ paths:
             The request body is invalid. Possible reasons: the body is empty (at
             least one of `enabled`, `scopes`, `client_id`, or `config` must be
             provided); a credential is blank or a secret is supplied without a
-            client ID; public OAuth client saves are not enabled; credentials
-            were supplied for a provider that does not support
-            organization-managed credentials; or `config` is invalid for this
-            provider.
+            client ID; a client ID is supplied without a secret for a provider
+            that does not enable PKCE or requires a secret; credentials were
+            supplied for a provider that does not support organization-managed
+            credentials; or `config` is invalid for this provider.
           content:
             application/json:
               schema:
