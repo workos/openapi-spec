@@ -1686,3 +1686,65 @@ test('a report from an oagen that reports no text gives the facts that it gave b
     ],
   );
 });
+
+// ── Enum value summaries ─────────────────────────────────────────────────────
+// A group that only adds enum values names the values and the enum. The
+// summary "Add SSO API surface" for three new values of one enum told the
+// reader of a changelog that the release adds an API.
+const valuesAdded = (name, valueNames) => ({
+  kind: 'enum-modified',
+  name,
+  classification: 'additive',
+  valueChanges: valueNames.map((valueName) => ({ kind: 'value-added', valueName, classification: 'additive' })),
+});
+const summaries = (changes, indexes = EMPTY_INDEXES) =>
+  entriesFromGroups(groupFacts(factsFromDiff({ changes }, indexes)), []).map(({ prefix, scope, summary }) => ({
+    prefix,
+    scope,
+    summary,
+  }));
+
+test('new values of one enum give a summary that names the values and the enum', () => {
+  assert.deepEqual(summaries([valuesAdded('ConnectionType', ['AuthentikOIDC', 'AuthentikSAML', 'KeycloakOIDC'])]), [
+    { prefix: 'feat', scope: 'sso', summary: 'Add `AuthentikOIDC`, `AuthentikSAML`, and `KeycloakOIDC` to `ConnectionType`' },
+  ]);
+  assert.deepEqual(summaries([valuesAdded('ConnectionType', ['AuthentikOIDC', 'KeycloakOIDC'])]), [
+    { prefix: 'feat', scope: 'sso', summary: 'Add `AuthentikOIDC` and `KeycloakOIDC` to `ConnectionType`' },
+  ]);
+});
+
+test('the same new values in two enums of one scope are named one time, with the scope for the enums', () => {
+  assert.deepEqual(
+    summaries([
+      valuesAdded('ConnectionType', ['KeycloakOIDC', 'AuthentikOIDC']),
+      valuesAdded('ConnectionsConnectionType', ['KeycloakOIDC', 'AuthentikOIDC']),
+    ]),
+    [{ prefix: 'feat', scope: 'sso', summary: 'Add `KeycloakOIDC` and `AuthentikOIDC` to SSO enums' }],
+  );
+});
+
+test('more than three new values give a count in the summary', () => {
+  assert.deepEqual(summaries([valuesAdded('ConnectionType', ['A', 'B', 'C', 'D'])]), [
+    { prefix: 'feat', scope: 'sso', summary: 'Add 4 values to `ConnectionType`' },
+  ]);
+});
+
+test('the summary shows the wire value of a new enum value', () => {
+  const indexes = {
+    ...EMPTY_INDEXES,
+    enumWireValues: new Map([['DirectoryType.AuthentikScimV2_0', 'authentik scim v2.0']]),
+  };
+  assert.deepEqual(summaries([valuesAdded('DirectoryType', ['AuthentikScimV2_0', 'OktaScimV2_0'])], indexes), [
+    { prefix: 'feat', scope: 'directory_sync', summary: 'Add `authentik scim v2.0` and `OktaScimV2_0` to `DirectoryType`' },
+  ]);
+});
+
+test('new values beside a new enum keep the general summary', () => {
+  assert.deepEqual(
+    summaries([
+      valuesAdded('ConnectionType', ['AuthentikOIDC', 'KeycloakOIDC']),
+      { kind: 'enum-added', name: 'ConnectionState', classification: 'additive' },
+    ]),
+    [{ prefix: 'feat', scope: 'sso', summary: 'Add SSO API surface' }],
+  );
+});
