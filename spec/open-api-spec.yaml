@@ -35402,6 +35402,7 @@ components:
                         - agent_user
                         - agent_user_ema
                         - agent_anonymous
+                        - agent_autonomous
                       description: How the grant was obtained.
                       example: connect
                     organization_id:
@@ -35556,10 +35557,12 @@ components:
                           enum:
                             - registered
                             - environment
+                            - application
                             - unregistered
                           description: >-
                             Whether the resource is customer-registered, the
-                            environment itself, or an unregistered audience.
+                            environment itself, a userland application, or an
+                            unregistered audience.
                           example: registered
                         uri:
                           type: string
@@ -35660,6 +35663,7 @@ components:
                         - agent_user
                         - agent_user_ema
                         - agent_anonymous
+                        - agent_autonomous
                       description: How the grant was obtained.
                       example: connect
                     application_id:
@@ -35768,6 +35772,7 @@ components:
                         - agent_user
                         - agent_user_ema
                         - agent_anonymous
+                        - agent_autonomous
                       description: How the grant was obtained.
                       example: connect
                     application_id:
