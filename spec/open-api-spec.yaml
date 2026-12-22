@@ -674,7 +674,9 @@ paths:
         token), autonomous (the agent acting as itself in an organization),
         agent-delegated (the agent exchanging its own access token for a new
         session on the same instance), or a refresh of a previously issued
-        refresh token.
+        refresh token. Pass an optional `resource` URI to target a specific
+        audience; when omitted, the token's audience defaults to your
+        application's `client_id`.
       operationId: AgentBlueprintsTokenController_mintToken
       parameters:
         - name: agent_blueprint_id
@@ -714,7 +716,8 @@ paths:
                       description: >-
                         Optional target resource URI for the minted token's
                         `aud` claim (RFC 8707 resource indicator). When omitted,
-                        the API key's application is used as the resource.
+                        the token's audience defaults to your application's
+                        `client_id`.
                       example: https://api.example.com
                     intent:
                       type: string
@@ -749,7 +752,8 @@ paths:
                       description: >-
                         Optional target resource URI for the minted token's
                         `aud` claim (RFC 8707 resource indicator). When omitted,
-                        the API key's application is used as the resource.
+                        the token's audience defaults to your application's
+                        `client_id`.
                       example: https://api.example.com
                     intent:
                       type: string
@@ -804,9 +808,9 @@ paths:
                       type: string
                       minLength: 1
                       description: >-
-                        The refresh token issued with a previous agent access
-                        token. Refresh tokens are single-use: each refresh
-                        rotates it.
+                        The opaque refresh token issued with a previous agent
+                        access token. Refresh tokens are single-use: each
+                        refresh rotates it.
                       example: njGkA8Wyht0GBEGGA0Zh1Q3wZzL2...
                     intent:
                       type: string
@@ -863,10 +867,10 @@ paths:
       description: >-
         Validates an agent access token: verifies its signature against the
         environment, that it was minted under this blueprint, and that the
-        backing session is live (not revoked or expired, and — for delegated
-        sessions — that the delegating user session has not ended). Returns the
-        token claims and session metadata when valid; invalid tokens are
-        reported as errors with stable codes.
+        backing session and application grant are live (not revoked or expired,
+        and — for delegated sessions — that the delegating user session has not
+        ended). Returns the token claims and session metadata when valid;
+        invalid tokens are reported as errors with stable codes.
       operationId: AgentBlueprintsTokenController_validateToken
       parameters:
         - name: agent_blueprint_id
@@ -1636,11 +1640,12 @@ paths:
   /agents/sessions/{agent_instance_session_id}/revoke:
     post:
       description: >-
-        Revokes an agent instance session, invalidating its refresh token and
-        every access token minted under it. Revocation is idempotent: revoking
-        an already-revoked session keeps the original `revoked_at`, and revoking
-        an already-expired session returns the session with `status: expired`
-        and a null `revoked_at`.
+        Revokes an agent instance session along with its application grant and
+        every other session issued under that grant, invalidating their refresh
+        tokens and access tokens. Revocation is idempotent: revoking an
+        already-revoked session keeps the original `revoked_at`, and revoking an
+        already-expired session returns the session with `status: expired` and a
+        null `revoked_at`.
       operationId: AgentInstanceSessionsController_revoke
       parameters:
         - name: agent_instance_session_id
@@ -29852,8 +29857,8 @@ components:
         refresh_token:
           type: string
           description: >-
-            Single-use refresh token for rotating the access token within the
-            session lifetime.
+            Single-use, opaque refresh token for rotating the access token
+            within the session lifetime.
           example: njGkA8Wyht0GBEGGA0Zh1Q3wZzL2...
         agent_instance_id:
           type: string
@@ -29908,8 +29913,8 @@ components:
             - string
             - 'null'
           description: >-
-            The application grant backing the token, or `null` when the token is
-            backed by an agent instance session.
+            The ID of the application grant the token was issued under, or
+            `null` if not applicable.
           example: app_grant_01EHWNCE74X7JSDV0X3SZ3KJNY
         organization_id:
           type: string
