@@ -24692,8 +24692,10 @@ components:
           $ref: '#/components/schemas/ApiKeyInstallationDto'
         custom_provider:
           description: >-
-            Updates to a custom provider's OAuth definition. Only valid for
-            custom-provider integrations.
+            Updates to a custom provider's OAuth definition. Changing the token
+            or refresh destination requires resubmitting developer-managed OAuth
+            credentials. Both ownership types must reconnect, and organizations
+            must resupply any credentials they manage.
           $ref: '#/components/schemas/UpdateCustomProviderDefinitionDto'
     CreateOrganizationConnectedAccountDto:
       type: object
@@ -32977,7 +32979,9 @@ components:
             established an organization-owned connection is no longer an active
             member. `client_rejected` means the authorization server of an MCP
             server refused the OAuth client of the connection while refreshing
-            it. Additional values may be added. Historical events may omit this
+            it. `provider_endpoint_changed` means the custom provider changed
+            its token or refresh endpoint and the account must reconnect.
+            Additional values may be added. Historical events may omit this
             field.
           example: null
           oneOf:
@@ -32985,6 +32989,7 @@ components:
               enum:
                 - establishing_member_membership_ended
                 - client_rejected
+                - provider_endpoint_changed
             - type: 'null'
         created_at:
           format: date-time
@@ -47447,6 +47452,9 @@ components:
             refused the connection's OAuth client while refreshing it, for
             example because the client was deleted. The user must reconnect.
 
+            - `provider_endpoint_changed`: The custom provider changed its token
+            or refresh endpoint. The account must reconnect.
+
 
             Additional values may be added; treat an unrecognized value as an
             unknown reason.
@@ -47455,6 +47463,7 @@ components:
             - type: string
               enum:
                 - establishing_member_membership_ended
+                - provider_endpoint_changed
                 - client_rejected
             - type: 'null'
         created_at:
@@ -48207,6 +48216,10 @@ components:
                           refreshing it, for example because the client was
                           deleted. The user must reconnect.
 
+                          - `provider_endpoint_changed`: The custom provider
+                          changed its token or refresh endpoint. The account
+                          must reconnect.
+
 
                           Additional values may be added; treat an unrecognized
                           value as an unknown reason.
@@ -48215,6 +48228,7 @@ components:
                           - type: string
                             enum:
                               - establishing_member_membership_ended
+                              - provider_endpoint_changed
                               - client_rejected
                           - type: 'null'
                       created_at:
@@ -48443,6 +48457,10 @@ components:
                         refreshing it, for example because the client was
                         deleted. The user must reconnect.
 
+                        - `provider_endpoint_changed`: The custom provider
+                        changed its token or refresh endpoint. The account must
+                        reconnect.
+
 
                         Additional values may be added; treat an unrecognized
                         value as an unknown reason.
@@ -48451,6 +48469,7 @@ components:
                         - type: string
                           enum:
                             - establishing_member_membership_ended
+                            - provider_endpoint_changed
                             - client_rejected
                         - type: 'null'
                     created_at:
