@@ -708,6 +708,14 @@ paths:
                         The token identifies the user and organization;
                         effective permissions are resolved server-side.
                       example: eyJhbGciOiJSUzI1NiIsImtpZCI6...
+                    resource:
+                      type: string
+                      minLength: 1
+                      description: >-
+                        Optional target resource URI for the minted token's
+                        `aud` claim (RFC 8707 resource indicator). When omitted,
+                        the API key's application is used as the resource.
+                      example: https://api.example.com
                     intent:
                       type: string
                       minLength: 1
@@ -26971,6 +26979,7 @@ components:
         - authentication_method_not_allowed
         - authorization_resource_external_id_conflict
         - bad_request
+        - blueprint_not_linked
         - both_saml_and_oidc_options_provided
         - cannot_deactivate_pending_organization_membership
         - cannot_delete_last_certificate
@@ -27063,6 +27072,7 @@ components:
         - invalid_refresh_token
         - invalid_request
         - invalid_request_parameters
+        - invalid_resource
         - invalid_role
         - invalid_state
         - invalid_url
