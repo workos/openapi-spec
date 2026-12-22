@@ -848,6 +848,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
+        '429':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
       summary: Mint an agent token
       tags:
         - agents.blueprints.tokens
@@ -27139,6 +27145,7 @@ components:
         - radar_sms_challenge
         - radar_sms_sign_in_challenge
         - rate_limit_exceeded
+        - refresh_too_early
         - resource_has_dependents
         - resource_limit_exceeded
         - resource_type_update_in_progress
