@@ -225,6 +225,9 @@ export const operationHints: Record<string, OperationHint> = {
   'GET /directories/{directoryId}/groups/{groupId}': { name: 'get_group_for_directory' },
   'GET /directories/{directoryId}/users': { name: 'list_users_for_directory' },
   'GET /directories/{directoryId}/users/{userId}': { name: 'get_user_for_directory' },
+  // The verb heuristic derives `create_directory_sync`. This hint names the
+  // operation after the action.
+  'POST /directories/{id}/sync': { name: 'sync_directory' },
 
   // -- Audit Logs -- singularized names -----------------------------------------
   'POST /audit_logs/events': { name: 'create_event' },
