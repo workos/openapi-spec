@@ -743,6 +743,14 @@ paths:
                         The organization the agent acts within when operating as
                         itself.
                       example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+                    resource:
+                      type: string
+                      minLength: 1
+                      description: >-
+                        Optional target resource URI for the minted token's
+                        `aud` claim (RFC 8707 resource indicator). When omitted,
+                        the API key's application is used as the resource.
+                      example: https://api.example.com
                     intent:
                       type: string
                       minLength: 1
