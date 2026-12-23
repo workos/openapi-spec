@@ -115,6 +115,31 @@ paths:
                     - slug: email:send
                       instance_types:
                         - delegated
+                connectors:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      slug:
+                        type: string
+                        minLength: 1
+                        description: The slug of the Relay connector.
+                        example: slack
+                      connection_owner:
+                        type: string
+                        enum:
+                          - user
+                          - organization
+                        description: >-
+                          Whether the connector connection is owned by a user or
+                          an organization.
+                    required:
+                      - slug
+                      - connection_owner
+                  maxItems: 500
+                  description: >-
+                    Relay connectors the blueprint may use. An empty list allows
+                    none.
                 invocable_by:
                   default: {}
                   type: object
@@ -516,6 +541,31 @@ paths:
                     - slug: email:send
                       instance_types:
                         - delegated
+                connectors:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      slug:
+                        type: string
+                        minLength: 1
+                        description: The slug of the Relay connector.
+                        example: slack
+                      connection_owner:
+                        type: string
+                        enum:
+                          - user
+                          - organization
+                        description: >-
+                          Whether the connector connection is owned by a user or
+                          an organization.
+                    required:
+                      - slug
+                      - connection_owner
+                  maxItems: 500
+                  description: >-
+                    Relay connectors the blueprint may use. An empty list allows
+                    none.
                 invocable_by:
                   type: object
                   properties:
@@ -29765,6 +29815,28 @@ components:
           example:
             - crm:read
             - email:send
+        connectors:
+          type: array
+          items:
+            type: object
+            properties:
+              slug:
+                type: string
+                minLength: 1
+                description: The slug of the Relay connector.
+                example: slack
+              connection_owner:
+                type: string
+                enum:
+                  - user
+                  - organization
+                description: >-
+                  Whether the connector connection is owned by a user or an
+                  organization.
+            required:
+              - slug
+              - connection_owner
+          description: Relay connectors the blueprint may use. An empty list allows none.
         scoped_permissions:
           type: array
           items:
