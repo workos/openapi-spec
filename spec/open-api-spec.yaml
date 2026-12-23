@@ -7851,6 +7851,15 @@ paths:
               - user
               - organization
             type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            Return this organization's own Data Integrations instead of the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
       responses:
         '200':
           description: OK
@@ -7965,6 +7974,16 @@ paths:
           schema:
             example: github
             type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The organization whose own Data Integration to address. Required for
+            a Data Integration that belongs to one organization; omit it for the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
       responses:
         '200':
           description: OK
@@ -7996,6 +8015,16 @@ paths:
           description: The slug identifier of the data integration.
           schema:
             example: github
+            type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The organization whose own Data Integration to address. Required for
+            a Data Integration that belongs to one organization; omit it for the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
             type: string
       requestBody:
         required: true
@@ -8060,6 +8089,16 @@ paths:
           description: The slug identifier of the data integration.
           schema:
             example: github
+            type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The organization whose own Data Integration to address. Required for
+            a Data Integration that belongs to one organization; omit it for the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
             type: string
       responses:
         '204':
@@ -9105,6 +9144,16 @@ paths:
           schema:
             example: github
             type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The organization whose own Data Integration to address. Required for
+            a Data Integration that belongs to one organization; omit it for the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
       responses:
         '200':
           content:
@@ -9177,6 +9226,16 @@ paths:
           description: The slug identifier of the data integration.
           schema:
             example: github
+            type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The organization whose own Data Integration to address. Required for
+            a Data Integration that belongs to one organization; omit it for the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
             type: string
       requestBody:
         required: true
@@ -9279,6 +9338,16 @@ paths:
           description: The slug identifier of the data integration.
           schema:
             example: github
+            type: string
+        - name: organization_id
+          required: false
+          in: query
+          description: >-
+            The organization whose own Data Integration to address. Required for
+            a Data Integration that belongs to one organization; omit it for the
+            environment's.
+          schema:
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
             type: string
       responses:
         '204':
@@ -24612,6 +24681,16 @@ components:
             custom provider; omit it to create an integration for a built-in
             provider.
           $ref: '#/components/schemas/CustomProviderDefinitionDto'
+        organization_id:
+          type: string
+          description: >-
+            Creates the Data Integration for this organization only. Only the
+            organization's users see it, in place of any of the environment's
+            providers with the same slug. With `custom_provider`, creates the
+            organization's own custom provider; without it, adds an integration
+            of the other ownership to the organization's existing provider.
+            `credentials.type` can't be `organization`.
+          example: org_01EHZNVPK3SFK441A1RGBFSHRT
       required:
         - provider
     UpdateCustomProviderDefinitionDto:
@@ -47052,6 +47131,13 @@ components:
             accounts, `organization` when organizations connect. Fixed at
             creation.
           example: user
+        organization_id:
+          type: string
+          description: >-
+            The organization this Data Integration belongs to. Present only on a
+            Data Integration that belongs to one organization, which only that
+            organization sees.
+          example: org_01EHZNVPK3SFK441A1RGBFSHRT
         description:
           type:
             - string
