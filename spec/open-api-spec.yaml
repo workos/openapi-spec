@@ -3783,6 +3783,115 @@ paths:
       summary: Remove a role assignment by ID
       tags:
         - authorization
+  /authorization/organizations/{organizationId}/default_role:
+    get:
+      description: >-
+        Get the organization's default role. Returns the environment's default
+        role if no default role is set on the organization. The default role is
+        assigned in this organization to organization memberships created
+        without a role, and to directory users and SSO profiles that aren't in a
+        group mapped to a role.
+      operationId: >-
+        AuthorizationOrganizationDefaultRoleController_getOrganizationDefaultRole
+      parameters:
+        - name: organizationId
+          required: true
+          in: path
+          description: The ID of the organization.
+          schema:
+            type: string
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get an organization's default role
+      tags:
+        - authorization
+      x-feature-flag: authorization-organization-default-role-api
+    put:
+      description: >-
+        The default role is assigned in this organization to organization
+        memberships created without a role, and to directory users and SSO
+        profiles that aren't in a group mapped to a role. Existing memberships
+        keep their roles.
+      operationId: >-
+        AuthorizationOrganizationDefaultRoleController_setOrganizationDefaultRole
+      parameters:
+        - name: organizationId
+          required: true
+          in: path
+          description: The ID of the organization.
+          schema:
+            type: string
+            example: org_01EHZNVPK3SFK441A1RGBFSHRT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role_slug:
+                  type: string
+                  minLength: 1
+                  description: >-
+                    The slug of the role to set as the organization's default
+                    role. Must be scoped to the `organization` resource type.
+                  example: admin
+              required:
+                - role_slug
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Role'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Set an organization's default role
+      tags:
+        - authorization
+      x-feature-flag: authorization-organization-default-role-api
   /authorization/organizations/{organizationId}/roles:
     post:
       description: Create a new custom role for this organization.
