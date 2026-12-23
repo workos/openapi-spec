@@ -149,6 +149,14 @@ export const operationHints: Record<string, OperationHint> = {
     name: 'create_organization_role',
   },
 
+  // -- Authorization -- org-scoped default role (singular fetch, set semantics) -
+  'GET /authorization/organizations/{organizationId}/default_role': {
+    name: 'get_organization_default_role',
+  },
+  'PUT /authorization/organizations/{organizationId}/default_role': {
+    name: 'set_organization_default_role',
+  },
+
   // -- Authorization -- org-scoped role permissions (prefer established SDK names)
   'PUT /authorization/organizations/{organizationId}/roles/{slug}/permissions': {
     name: 'set_organization_role_permissions',
