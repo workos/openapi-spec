@@ -11149,6 +11149,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBodyWithCode'
+        '403':
+          description: The API key cannot add a verified domain.
+          content:
+            application/json:
+              schema:
+                $ref: >-
+                  #/components/schemas/InsufficientScopeErrorBodyWithRequiredScope
         '409':
           description: ''
           content:
@@ -11275,11 +11282,16 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBodyWithCode'
         '403':
-          description: Forbidden
+          description: >-
+            The organization is a default test organization, or the API key
+            cannot add a verified domain.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorBody'
+                anyOf:
+                  - $ref: '#/components/schemas/ErrorBody'
+                  - $ref: >-
+                      #/components/schemas/InsufficientScopeErrorBodyWithRequiredScope
         '404':
           description: Not Found
           content:
@@ -17235,6 +17247,15 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/JwtTemplate'
+        '403':
+          description: >-
+            The template sets an authorization claim, which the API key cannot
+            set.
+          content:
+            application/json:
+              schema:
+                $ref: >-
+                  #/components/schemas/InsufficientScopeErrorBodyWithRequiredScope
         '422':
           description: Unprocessable Entity
           content:
@@ -22169,6 +22190,15 @@ paths:
                 anyOf:
                   - $ref: '#/components/schemas/ErrorBody'
                   - $ref: '#/components/schemas/ErrorBodyWithErrorMessageList'
+        '403':
+          description: >-
+            The API key lacks an API scope that one of the requested widget
+            scopes grants.
+          content:
+            application/json:
+              schema:
+                $ref: >-
+                  #/components/schemas/InsufficientScopeErrorBodyWithRequiredScope
         '404':
           description: Not Found
           content:
@@ -27368,6 +27398,27 @@ components:
           type: number
           description: The HTTP status code.
           example: 400
+    InsufficientScopeErrorBodyWithRequiredScope:
+      type: object
+      properties:
+        code:
+          type: string
+          const: insufficient_scope
+          description: The error code identifying the type of error.
+          example: insufficient_scope
+        message:
+          type: string
+          description: A human-readable description of the error.
+          example: Request could not be processed.
+        required_scope:
+          type: string
+          description: >-
+            The scope the API key needs for this request. Absent when no scope
+            would allow it.
+          example: users:read
+      required:
+        - code
+        - message
     ErrorBodyWithCodeErrors:
       type: object
       properties:
@@ -27698,27 +27749,6 @@ components:
         - code
         - message
         - email_completion_token
-    InsufficientScopeErrorBodyWithRequiredScope:
-      type: object
-      properties:
-        code:
-          type: string
-          const: insufficient_scope
-          description: The error code identifying the type of error.
-          example: insufficient_scope
-        message:
-          type: string
-          description: A human-readable description of the error.
-          example: Request could not be processed.
-        required_scope:
-          type: string
-          description: >-
-            The scope the API key needs for this request. Absent when no scope
-            would allow it.
-          example: users:read
-      required:
-        - code
-        - message
     ErrorBodyWithErrorMessageList:
       type: object
       properties:
