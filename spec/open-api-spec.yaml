@@ -33497,6 +33497,30 @@ components:
                         - slug: email:send
                           instance_types:
                             - delegated
+                    connectors:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          slug:
+                            type: string
+                            minLength: 1
+                            description: The slug of the Relay connector.
+                            example: slack
+                          connection_owner:
+                            type: string
+                            enum:
+                              - user
+                              - organization
+                            description: >-
+                              Whether the connector connection is owned by a
+                              user or an organization.
+                        required:
+                          - slug
+                          - connection_owner
+                      description: >-
+                        The connectors allowed by this blueprint. An empty list
+                        allows none.
                     invocable_by:
                       type: object
                       properties:
@@ -33758,6 +33782,30 @@ components:
                         receive each one. Absent from events emitted before this
                         field was added.
                       example: *ref_41
+                    connectors:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          slug:
+                            type: string
+                            minLength: 1
+                            description: The slug of the Relay connector.
+                            example: slack
+                          connection_owner:
+                            type: string
+                            enum:
+                              - user
+                              - organization
+                            description: >-
+                              Whether the connector connection is owned by a
+                              user or an organization.
+                        required:
+                          - slug
+                          - connection_owner
+                      description: >-
+                        The connectors allowed by this blueprint. An empty list
+                        allows none.
                     invocable_by:
                       type: object
                       properties:
