@@ -25365,6 +25365,7 @@ components:
           type: array
       required:
         - organization
+        - intent
     RevokeLinkDto:
       type: object
       properties:
