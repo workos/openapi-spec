@@ -49225,6 +49225,9 @@ components:
             - anomalous_ip
             - excessive_domain_sign_ups
             - suspicious_browser_signals
+            - signals_missing
+            - signals_forged
+            - automated_browser
             - missing_device_fingerprint
             - suspicious_email_pattern
             - automated_client
@@ -49279,6 +49282,9 @@ components:
             - anomalous_ip
             - excessive_domain_sign_ups
             - suspicious_browser_signals
+            - signals_missing
+            - signals_forged
+            - automated_browser
             - missing_device_fingerprint
             - suspicious_email_pattern
             - automated_client
