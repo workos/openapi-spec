@@ -16231,6 +16231,8 @@ paths:
                   - $ref: '#/components/schemas/EmailVerificationRequiredErrorBody'
                   - $ref: '#/components/schemas/EmailPasswordAuthDisabledErrorBody'
                   - $ref: >-
+                      #/components/schemas/CompromisedPasswordRemediationRequiredErrorBodyWithCanSetPasswordInlinePendingAuthenticationTokenUser
+                  - $ref: >-
                       #/components/schemas/OrganizationSelectionRequiredErrorBody
                   - $ref: '#/components/schemas/PasskeyProgressiveEnrollmentErrorBody'
                   - $ref: '#/components/schemas/RadarChallengeErrorBody'
@@ -27280,6 +27282,7 @@ components:
         - client_secret_not_accepted
         - client_secret_required
         - code_challenge_not_found
+        - compromised_password_remediation_required
         - concurrent_flag_target_update
         - concurrent_request
         - connected_account_limit_reached
@@ -27986,6 +27989,39 @@ components:
         - code
         - message
         - email_completion_token
+    CompromisedPasswordRemediationRequiredErrorBodyWithCanSetPasswordInlinePendingAuthenticationTokenUser:
+      type: object
+      properties:
+        code:
+          type: string
+          const: compromised_password_remediation_required
+          description: The error code identifying the type of error.
+          example: compromised_password_remediation_required
+        message:
+          type: string
+          description: A human-readable description of the error.
+          example: Request could not be processed.
+        pending_authentication_token:
+          type: string
+          description: >-
+            The token for this pending authentication. Direct API integrations
+            must start a password reset with POST
+            /user_management/password_reset instead of using this token to
+            finish sign-in.
+          example: cTDQJTTkTkkVYxbn...
+        user:
+          $ref: '#/components/schemas/UserlandUser'
+        can_set_password_inline:
+          type: boolean
+          description: >-
+            Whether Hosted AuthKit can use the pending authentication token to
+            set a new password inline.
+          example: true
+      required:
+        - code
+        - message
+        - pending_authentication_token
+        - user
     ErrorBodyWithErrorMessageList:
       type: object
       properties:
@@ -31632,8 +31668,8 @@ components:
       properties:
         object:
           type: string
-          description: Distinguishes the user object.
           const: user
+          description: Distinguishes the user object.
         id:
           type: string
           description: The unique ID of the user.
