@@ -111,6 +111,14 @@ export const operationHints: Record<string, OperationHint> = {
     name: 'add_environment_role_permission',
   },
 
+  // -- Authorization -- environment-scoped default role (singular fetch, set semantics)
+  'GET /authorization/roles/default_role': {
+    name: 'get_environment_default_role',
+  },
+  'PUT /authorization/roles/default_role': {
+    name: 'set_environment_default_role',
+  },
+
   // -- Authorization -- singularized/shortened names ----------------------------
   'POST /authorization/permissions': { name: 'create_permission' },
   'POST /authorization/resources': { name: 'create_resource' },
