@@ -3823,7 +3823,6 @@ paths:
       summary: Get an organization's default role
       tags:
         - authorization
-      x-feature-flag: authorization-organization-default-role-api
     put:
       description: >-
         The default role is assigned in this organization to organization
@@ -3891,7 +3890,6 @@ paths:
       summary: Set an organization's default role
       tags:
         - authorization
-      x-feature-flag: authorization-organization-default-role-api
   /authorization/organizations/{organizationId}/roles:
     post:
       description: Create a new custom role for this organization.
