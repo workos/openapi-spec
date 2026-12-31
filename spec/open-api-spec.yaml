@@ -10724,6 +10724,71 @@ paths:
       summary: Get a feature flag
       tags:
         - feature-flags
+    patch:
+      description: >-
+        Updates a feature flag's configuration in the current environment.
+        Omitted fields are left unchanged.
+      operationId: FeatureFlagsController_updateFeatureFlag
+      parameters:
+        - name: slug
+          required: true
+          in: path
+          description: A unique key to reference the Feature Flag.
+          schema:
+            type: string
+            example: advanced-analytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                  description: >-
+                    Whether the flag is enabled in the current environment. A
+                    disabled flag serves `false` to everyone.
+                  example: true
+                default_value:
+                  type: boolean
+                  description: >-
+                    The value served in the current environment when no
+                    targeting rule matches.
+                  example: false
+              description: >-
+                Fields to update on the flag's configuration in the current
+                environment. Omitted fields are left unchanged.
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+      summary: Update a feature flag
+      tags:
+        - feature-flags
+      x-feature-flag: dashboard-feature-flags-v2
   /feature-flags/{slug}/disable:
     put:
       description: Disables a feature flag in the current environment.
@@ -11072,6 +11137,508 @@ paths:
       summary: Remove a feature flag target
       tags:
         - feature-flags.targets
+  /flag_rules:
+    post:
+      description: >-
+        Add a Flag Rule with no targets to the end of the Feature Flag's rules
+        in the current environment.
+      operationId: FlagRulesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagRuleDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagRule'
+        '400':
+          description: The `target_type` is not a valid target type slug.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '422':
+          description: >-
+            The body failed validation, or the custom target type is not
+            registered for this project.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/UnregisteredFlagTargetTypeErrorBody'
+      summary: Create a flag rule
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+    get:
+      description: >-
+        List a Feature Flag's rules in the current environment, in evaluation
+        order. A cursor that names a deleted rule, or a rule of another Feature
+        Flag or environment, returns an empty page. Edits to the Feature Flag's
+        rules can change positions between pages.
+      operationId: FlagRulesController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            A Flag Rule ID that defines your place in the list. To fetch the
+            previous page, pass the current page's `list_metadata.before`, the
+            ID of its first rule.
+          schema:
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            A Flag Rule ID that defines your place in the list. To fetch the
+            next page, pass the current page's `list_metadata.after`, the ID of
+            its last rule.
+          schema:
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: flag_slug
+          required: true
+          in: query
+          description: The slug of the Feature Flag whose rules to list.
+          schema:
+            example: new-checkout
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagRuleList'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: List flag rules
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+  /flag_rules/{id}:
+    get:
+      description: Get the details of an existing Flag Rule.
+      operationId: FlagRulesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Rule.
+          schema:
+            type: string
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagRule'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get a flag rule
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+    delete:
+      description: Delete a Flag Rule and its targets.
+      operationId: FlagRulesController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Rule.
+          schema:
+            type: string
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Delete a flag rule
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+  /flag_target_types:
+    post:
+      description: >-
+        Register a custom Flag Target Type, making its slug usable as the
+        `target_type` of a Flag Target anywhere in the project.
+      operationId: FlagTargetTypesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagTargetTypeDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetType'
+        '400':
+          description: >-
+            The slug is malformed, names a built-in target type, or is already
+            registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '422':
+          description: The body failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCodeErrors'
+      summary: Create a flag target type
+      tags:
+        - feature-flags.target-types
+      x-feature-flag: dashboard-feature-flags-v2
+    get:
+      description: >-
+        Get a list of the custom Flag Target Types registered for the current
+        environment's project. The built-in `organization` and `user` target
+        types are not included.
+      operationId: FlagTargetTypesController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: Order the results by the creation time. Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetTypeList'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: List flag target types
+      tags:
+        - feature-flags.target-types
+      x-feature-flag: dashboard-feature-flags-v2
+  /flag_target_types/{id}:
+    get:
+      description: Get the details of an existing Flag Target Type.
+      operationId: FlagTargetTypesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Target Type.
+          schema:
+            type: string
+            example: flag_target_type_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetType'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get a flag target type
+      tags:
+        - feature-flags.target-types
+      x-feature-flag: dashboard-feature-flags-v2
+  /flag_targets:
+    post:
+      description: >-
+        Add a target to a Flag Rule. The rule determines the Feature Flag, the
+        target type, and the value served.
+      operationId: FlagTargetsResourceController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagTargetMembershipDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTarget'
+        '400':
+          description: The `target_id` or `target_type` is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '404':
+          description: >-
+            The Feature Flag does not exist, or a built-in target type names an
+            Organization or User that does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: The target already belongs to another rule of its type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '422':
+          description: >-
+            The body failed validation, or the custom target type is not
+            registered for this project.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/UnregisteredFlagTargetTypeErrorBody'
+      summary: Create a flag target
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+    get:
+      description: >-
+        List the Flag Targets in the current environment. The rule ID, Feature
+        Flag slug, target type, and target ID filters combine.
+      operationId: FlagTargetsResourceController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: Order the results by the creation time. Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+        - name: rule_id
+          required: false
+          in: query
+          description: Filter by the rule ID.
+          schema:
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
+        - name: flag_slug
+          required: false
+          in: query
+          description: Filter by the Feature Flag slug.
+          schema:
+            example: new-checkout
+            type: string
+        - name: target_type
+          required: false
+          in: query
+          description: >-
+            Filter by the targeted entity type: `organization`, `user`, or a
+            custom target type slug.
+          schema:
+            example: organization
+            type: string
+        - name: target_id
+          required: false
+          in: query
+          description: Filter by the targeted entity ID.
+          schema:
+            example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetList'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: List flag targets
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+  /flag_targets/{id}:
+    delete:
+      description: >-
+        Remove a target from its rule. The target's value then comes from the
+        next rule that matches it, or from the Feature Flag's default value.
+      operationId: FlagTargetsResourceController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Target.
+          schema:
+            type: string
+            example: flag_target_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Delete a flag target
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+    get:
+      description: Get the details of an existing Flag Target.
+      operationId: FlagTargetsResourceController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Target.
+          schema:
+            type: string
+            example: flag_target_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTarget'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get a flag target
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
   /organization_domains:
     post:
       description: Creates a new Organization Domain.
@@ -22526,6 +23093,14 @@ tags:
     description: Manage feature flags.
     externalDocs:
       url: https://workos.com/docs/reference/feature-flags
+  - name: feature-flags.rules
+    description: Manage the targeting rules of a feature flag.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags/rule
+  - name: feature-flags.target-types
+    description: Manage the custom target types a feature flag target may use.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags/target-type
   - name: feature-flags.targets
     description: Manage feature flag targets.
     externalDocs:
@@ -24379,6 +24954,57 @@ components:
           type: array
           items:
             type: string
+    CreateFlagRuleDto:
+      type: object
+      properties:
+        flag_slug:
+          type: string
+          description: The slug of the Feature Flag.
+          example: new-checkout
+        target_type:
+          type: string
+          description: >-
+            The type of target the rule holds: `organization`, `user`, or the
+            slug of a Flag Target Type registered for the project.
+          example: organization
+        value:
+          type: boolean
+          description: The value the rule serves to its targets.
+          example: false
+      required:
+        - flag_slug
+        - target_type
+        - value
+    CreateFlagTargetMembershipDto:
+      type: object
+      properties:
+        rule_id:
+          type: string
+          description: The ID of the Flag Rule to add the target to.
+          example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+        target_id:
+          type: string
+          description: >-
+            The ID of the entity to target. For a rule of a built-in target type
+            this is a WorkOS Organization or User ID; for a custom target type
+            it is an identifier from your own domain model.
+          example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+      required:
+        - rule_id
+        - target_id
+    CreateFlagTargetTypeDto:
+      type: object
+      properties:
+        slug:
+          type: string
+          description: >-
+            A unique key used as the `target_type` of a Flag Target, scoped to
+            the project. Starts with a lowercase letter, followed by lowercase
+            letters, numbers, hyphens, or underscores, up to 64 characters.
+            `organization` and `user` are reserved.
+          example: workspace
+      required:
+        - slug
     CreateGroupDto:
       type: object
       properties:
@@ -27328,12 +27954,15 @@ components:
         - email_verification_code_previously_used
         - email_verification_required
         - entities_not_found
+        - entity_already_exists_exception
         - entity_not_found
         - expires_in_days_too_long
         - expires_in_days_too_short
         - external_auth_session_already_completed
         - external_id_already_in_use
         - external_id_already_used
+        - flag_rule_already_exists_exception
+        - flag_target_already_exists
         - grant_revoked
         - group_membership_limit_exceeded
         - group_membership_update_overlap
@@ -27347,6 +27976,8 @@ components:
         - invalid_claim
         - invalid_credentials
         - invalid_email
+        - invalid_flag_target_id
+        - invalid_flag_target_type_slug
         - invalid_idp_sso_url
         - invalid_invite
         - invalid_issuer_metadata
@@ -27423,6 +28054,7 @@ components:
         - radar_sms_sign_in_challenge
         - rate_limit_exceeded
         - refresh_too_early
+        - reserved_flag_target_type_slug
         - resource_has_dependents
         - resource_limit_exceeded
         - resource_type_update_in_progress
@@ -27445,6 +28077,7 @@ components:
         - token_authentication_method_not_supported
         - too_many_failed_verification_attempts
         - too_many_sp_encryption_certs
+        - unregistered_flag_target_type
         - unsupported_invocation_type
         - user_already_exists
         - user_already_organization_member
@@ -27623,6 +28256,24 @@ components:
           example: origin
         constraints:
           type: object
+    ErrorBodyWithCodeErrors:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorBodyCode'
+        message: &ref_31
+          type: string
+          description: A human-readable description of the error.
+          example: Validation failed.
+        errors: &ref_32
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorBodyWithCode'
+          description: The list of validation errors.
+      required: &ref_33
+        - code
+        - message
+        - errors
     ErrorBodyWithCodeStatusCode:
       type: object
       properties:
@@ -27659,24 +28310,6 @@ components:
       required:
         - code
         - message
-    ErrorBodyWithCodeErrors:
-      type: object
-      properties:
-        code:
-          $ref: '#/components/schemas/ErrorBodyCode'
-        message: &ref_31
-          type: string
-          description: A human-readable description of the error.
-          example: Validation failed.
-        errors: &ref_32
-          type: array
-          items:
-            $ref: '#/components/schemas/ErrorBodyWithCode'
-          description: The list of validation errors.
-      required: &ref_33
-        - code
-        - message
-        - errors
     ConnectionFinishErrorBody:
       type: object
       properties:
@@ -28236,6 +28869,27 @@ components:
           const: connection_type_not_updatable
         message: *ref_29
       required: *ref_30
+    InvalidRequestParametersErrorBodyWithErrors:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_request_parameters
+          const: invalid_request_parameters
+        message: *ref_31
+        errors: *ref_32
+      required: *ref_33
+    UnregisteredFlagTargetTypeErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: unregistered_flag_target_type
+          const: unregistered_flag_target_type
+        message: *ref_29
+      required: *ref_30
     InvalidLogoutUriErrorBody:
       type: object
       properties:
@@ -28276,17 +28930,6 @@ components:
           const: entity_not_found
         message: *ref_29
       required: *ref_30
-    InvalidRequestParametersErrorBodyWithErrors:
-      type: object
-      properties:
-        code:
-          type: string
-          description: The error code identifying the type of error.
-          example: invalid_request_parameters
-          const: invalid_request_parameters
-        message: *ref_31
-        errors: *ref_32
-      required: *ref_33
     InvalidRefreshTokenErrorBody:
       type: object
       properties:
@@ -32954,6 +33597,7 @@ components:
       properties:
         object:
           type: string
+          description: Distinguishes the Flag Rule object.
           const: flag_rule
         id:
           type: string
@@ -32975,7 +33619,9 @@ components:
           type:
             - string
             - 'null'
-          description: The target type slug, if the rule targets a specific type.
+          description: >-
+            The type of target the rule holds: `organization`, `user`, or a
+            custom target type slug.
           example: organization
         position:
           type: integer
@@ -32984,10 +33630,16 @@ components:
           example: 0
         value_type:
           type: string
+          description: >-
+            The type of `value`. Only `boolean` is supported today; additional
+            types are reserved for future multivariate Feature Flags.
+          example: boolean
           const: boolean
         value:
           type: boolean
-          description: The value the Feature Flag evaluates to when the rule matches.
+          description: >-
+            The value the rule serves to its targets when it is the first rule
+            to match.
           example: false
         created_at:
           format: date-time
@@ -33059,7 +33711,7 @@ components:
               example: '2026-01-15T12:00:00.000Z'
             rule_id:
               type: string
-              description: The ID of the rule this target belongs to.
+              description: The ID of the Flag Rule this target belongs to.
               example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
           required:
             - object
@@ -46300,6 +46952,156 @@ components:
           - *ref_51
         list_metadata:
           after: event_01EHZNVPK3SFK441A1RGBFSHRT
+    FlagRuleList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagRule'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: flag_rule_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: flag_rule_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
+    FlagTargetList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagTarget'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: flag_target_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: flag_target_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
+    FlagTargetType:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Distinguishes the Flag Target Type object.
+          const: flag_target_type
+        id:
+          type: string
+          description: Unique identifier of the Flag Target Type.
+          example: flag_target_type_01EHZNVPK3SFK441A1RGBFSHRT
+        slug:
+          type: string
+          description: >-
+            A unique key used as the `target_type` of a Flag Target, scoped to
+            the project.
+          example: workspace
+        created_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - id
+        - slug
+        - created_at
+        - updated_at
+    FlagTargetTypeList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagTargetType'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: flag_target_type_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: flag_target_type_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
     JwtTemplate:
       type: object
       properties:
