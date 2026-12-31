@@ -274,6 +274,7 @@ paths:
       tags:
         - agents.blueprints
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:write
     get:
       description: Lists the agent blueprints in the current environment.
       operationId: AgentBlueprintsController_list
@@ -381,6 +382,7 @@ paths:
       tags:
         - agents.blueprints
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
   /agents/blueprints/{agent_blueprint_id}:
     get:
       description: Retrieves an agent blueprint by ID.
@@ -410,6 +412,7 @@ paths:
       tags:
         - agents.blueprints
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
     patch:
       description: >-
         Updates an agent blueprint. Omitted fields are left unchanged; provided
@@ -690,6 +693,7 @@ paths:
       tags:
         - agents.blueprints
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:write
     delete:
       description: >-
         Deletes an agent blueprint along with its configuration, instances, and
@@ -716,6 +720,7 @@ paths:
       tags:
         - agents.blueprints
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:write
   /agents/blueprints/{agent_blueprint_id}/tokens:
     post:
       description: >-
@@ -912,6 +917,7 @@ paths:
       tags:
         - agents.blueprints.tokens
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:write
   /agents/blueprints/{agent_blueprint_id}/tokens/validate:
     post:
       description: >-
@@ -968,6 +974,7 @@ paths:
       tags:
         - agents.blueprints.tokens
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
   /agents/claims/attempts:
     patch:
       description: >-
@@ -1071,6 +1078,7 @@ paths:
       summary: Link a claim attempt to an external user
       tags:
         - agents.registrations
+      x-required-scope: user_creds:write
   /agents/credentials/validate:
     post:
       description: >-
@@ -1152,6 +1160,7 @@ paths:
       summary: Validate an agent credential
       tags:
         - agents.registrations
+      x-required-scope: agents:read
   /agents/instances:
     get:
       description: >-
@@ -1276,6 +1285,7 @@ paths:
       tags:
         - agents.instances
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
   /agents/instances/{agent_instance_id}:
     get:
       description: Retrieves an agent instance by ID.
@@ -1305,6 +1315,7 @@ paths:
       tags:
         - agents.instances
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
     delete:
       description: >-
         Deletes an agent instance along with its sessions, invalidating their
@@ -1331,6 +1342,7 @@ paths:
       tags:
         - agents.instances
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:write
   /agents/registrations:
     get:
       description: >-
@@ -1456,6 +1468,7 @@ paths:
       summary: List agent registrations
       tags:
         - agents.registrations
+      x-required-scope: agents:read
   /agents/registrations/{id}:
     get:
       description: >-
@@ -1487,6 +1500,7 @@ paths:
       summary: Get an agent registration
       tags:
         - agents.registrations
+      x-required-scope: agents:read
   /agents/registrations/{id}/revoke:
     post:
       description: >-
@@ -1521,6 +1535,7 @@ paths:
       summary: Revoke an agent registration
       tags:
         - agents.registrations
+      x-required-scope: agents:write
   /agents/sessions:
     get:
       description: >-
@@ -1658,6 +1673,7 @@ paths:
       tags:
         - agents.sessions
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
   /agents/sessions/{agent_instance_session_id}:
     get:
       description: Retrieves an agent instance session by ID.
@@ -1687,6 +1703,7 @@ paths:
       tags:
         - agents.sessions
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:read
   /agents/sessions/{agent_instance_session_id}/revoke:
     post:
       description: >-
@@ -1722,6 +1739,7 @@ paths:
       tags:
         - agents.sessions
       x-feature-flag: agent-blueprints-public-api
+      x-required-scope: agents:write
   /api_keys/validations:
     post:
       description: Validate an API key value and return the API key object if valid.
@@ -1751,6 +1769,7 @@ paths:
       summary: Validate API key
       tags:
         - api_keys
+      x-required-scope: api_keys:read
   /api_keys/{id}:
     delete:
       description: >-
@@ -1777,6 +1796,7 @@ paths:
       summary: Delete an API key
       tags:
         - api_keys
+      x-required-scope: api_keys:write
   /api_keys/{id}/expire:
     post:
       description: >-
@@ -1852,6 +1872,7 @@ paths:
       summary: Expire an API key
       tags:
         - api_keys
+      x-required-scope: api_keys:write
   /audit_logs/actions:
     get:
       description: Get a list of all Audit Log actions in the current environment.
@@ -1961,6 +1982,7 @@ paths:
       summary: List Actions
       tags:
         - audit-logs
+      x-required-scope: audit_logs:read
   /audit_logs/actions/{actionName}/schemas:
     post:
       description: >-
@@ -2006,6 +2028,7 @@ paths:
       summary: Create Schema
       tags:
         - audit-logs
+      x-required-scope: audit_logs:write
     get:
       description: >-
         Get a list of all schemas for the Audit Logs action identified by
@@ -2123,6 +2146,7 @@ paths:
       summary: List Schemas
       tags:
         - audit-logs
+      x-required-scope: audit_logs:read
   /audit_logs/events:
     post:
       description: >-
@@ -2219,6 +2243,7 @@ paths:
       summary: Create Event
       tags:
         - audit-logs
+      x-required-scope: audit_logs:write
   /audit_logs/exports:
     post:
       description: >-
@@ -2265,6 +2290,7 @@ paths:
       summary: Create Export
       tags:
         - audit-logs
+      x-required-scope: audit_logs:write
   /audit_logs/exports/{auditLogExportId}:
     get:
       description: >-
@@ -2313,6 +2339,7 @@ paths:
       summary: Get Export
       tags:
         - audit-logs
+      x-required-scope: audit_logs:read
   /auth/challenges/{id}/verify:
     post:
       description: Verifies an Authentication Challenge.
@@ -2379,6 +2406,7 @@ paths:
       summary: Verify Challenge
       tags:
         - multi-factor-auth.challenges
+      x-required-scope: authn:write
   /auth/factors/enroll:
     post:
       description: >-
@@ -2418,6 +2446,7 @@ paths:
                   type: string
                   description: The ID of the user to associate the factor with.
                   example: user_01E4ZCR3C56J083X43JQXF3JK5
+                  x-required-scope: user_creds:write
               required:
                 - type
       responses:
@@ -2436,6 +2465,7 @@ paths:
       summary: Enroll Factor
       tags:
         - multi-factor-auth
+      x-required-scope: authn:write
   /auth/factors/{id}:
     get:
       description: Gets an Authentication Factor.
@@ -2475,6 +2505,7 @@ paths:
       summary: Get Factor
       tags:
         - multi-factor-auth
+      x-required-scope: authn:read
     delete:
       description: Permanently deletes an Authentication Factor. It cannot be undone.
       operationId: AuthenticationFactorsController_delete
@@ -2500,6 +2531,7 @@ paths:
       summary: Delete Factor
       tags:
         - multi-factor-auth
+      x-required-scope: user_creds:write
   /auth/factors/{id}/challenge:
     post:
       description: Creates a Challenge for an Authentication Factor.
@@ -2550,6 +2582,7 @@ paths:
       summary: Challenge Factor
       tags:
         - multi-factor-auth
+      x-required-scope: authn:write
   /authkit/oauth2/complete:
     post:
       description: >-
@@ -2616,6 +2649,7 @@ paths:
       summary: Complete external authentication
       tags:
         - workos-connect
+      x-required-scope: user_creds:write
   /authorization/groups/{group_id}/role_assignments:
     get:
       description: >-
@@ -2704,6 +2738,7 @@ paths:
       summary: List role assignments for a group
       tags:
         - authorization
+      x-required-scope: authz:read
     post:
       description: Assign a role to a group on a specific resource.
       operationId: AuthorizationGroupRoleAssignmentsController_create
@@ -2761,6 +2796,7 @@ paths:
       summary: Assign a role to a group
       tags:
         - authorization
+      x-required-scope: authz:write
     patch:
       description: >-
         Add and remove role assignments for a group in a single atomic
@@ -2818,6 +2854,7 @@ paths:
       summary: Update role assignments for a group
       tags:
         - authorization
+      x-required-scope: authz:write
     put:
       description: >-
         Replace all role assignments for a group with the provided list.
@@ -2871,6 +2908,7 @@ paths:
       summary: Replace all role assignments for a group
       tags:
         - authorization
+      x-required-scope: authz:write
     delete:
       description: >-
         Remove role assignments from a group that match the provided criteria.
@@ -2914,6 +2952,7 @@ paths:
       summary: Remove group role assignments by criteria
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/groups/{group_id}/role_assignments/{role_assignment_id}:
     get:
       description: Get a specific role assignment for a group by its ID.
@@ -2961,6 +3000,7 @@ paths:
       summary: Get a group role assignment
       tags:
         - authorization
+      x-required-scope: authz:read
     delete:
       description: Remove a specific role assignment from a group by its ID.
       operationId: AuthorizationGroupRoleAssignmentsController_removeGroupRoleAssignment
@@ -2997,6 +3037,7 @@ paths:
       summary: Remove a group role assignment
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organization_memberships/{organization_membership_id}/check:
     post:
       description: >-
@@ -3061,6 +3102,7 @@ paths:
             by_external_id:
               - resource_external_id
               - resource_type_slug
+      x-required-scope: authz:read
   /authorization/organization_memberships/{organization_membership_id}/resources:
     get:
       description: >-
@@ -3219,6 +3261,7 @@ paths:
             by_external_id:
               - parent_resource_type_slug
               - parent_resource_external_id
+      x-required-scope: authz:read
   /authorization/organization_memberships/{organization_membership_id}/resources/{resource_id}/permissions:
     get:
       description: >-
@@ -3324,6 +3367,7 @@ paths:
       summary: List effective permissions for an organization membership on a resource
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/organization_memberships/{organization_membership_id}/resources/{resource_type_slug}/{external_id}/permissions:
     get:
       description: >-
@@ -3438,6 +3482,7 @@ paths:
         by external ID
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/organization_memberships/{organization_membership_id}/role_assignments:
     get:
       description: >-
@@ -3548,6 +3593,7 @@ paths:
       summary: List role assignments
       tags:
         - authorization
+      x-required-scope: authz:read
     post:
       description: >-
         Assign a role to an organization membership on a specific resource. If
@@ -3627,6 +3673,7 @@ paths:
             by_external_id:
               - resource_external_id
               - resource_type_slug
+      x-required-scope: authz:write
     patch:
       description: >-
         Add and remove role assignments for an organization membership in a
@@ -3696,6 +3743,7 @@ paths:
       summary: Update role assignments for an organization membership
       tags:
         - authorization
+      x-required-scope: authz:write
     delete:
       description: Remove a role assignment by role slug and resource.
       operationId: AuthorizationRoleAssignmentsController_removeRoleByCriteria
@@ -3746,6 +3794,7 @@ paths:
             by_external_id:
               - resource_external_id
               - resource_type_slug
+      x-required-scope: authz:write
   /authorization/organization_memberships/{organization_membership_id}/role_assignments/{role_assignment_id}:
     delete:
       description: Remove a role assignment using its ID.
@@ -3783,6 +3832,7 @@ paths:
       summary: Remove a role assignment by ID
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organizations/{organizationId}/default_role:
     get:
       description: >-
@@ -3823,6 +3873,7 @@ paths:
       summary: Get an organization's default role
       tags:
         - authorization
+      x-required-scope: authz:read
     put:
       description: >-
         The default role is assigned in this organization to organization
@@ -3890,6 +3941,7 @@ paths:
       summary: Set an organization's default role
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organizations/{organizationId}/roles:
     post:
       description: Create a new custom role for this organization.
@@ -4015,6 +4067,7 @@ paths:
       summary: Create a custom role
       tags:
         - authorization
+      x-required-scope: authz:write
     get:
       description: >-
         Get a list of all roles that apply to an organization. This includes
@@ -4050,6 +4103,7 @@ paths:
       summary: List custom roles
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/organizations/{organizationId}/roles/{slug}:
     get:
       description: >-
@@ -4160,6 +4214,7 @@ paths:
       summary: Get a custom role
       tags:
         - authorization
+      x-required-scope: authz:read
     patch:
       description: >-
         Update an existing custom role. Only the fields provided in the request
@@ -4287,6 +4342,7 @@ paths:
       summary: Update a custom role
       tags:
         - authorization
+      x-required-scope: authz:write
     delete:
       description: Delete an existing custom role.
       operationId: AuthorizationOrganizationRolesController_delete
@@ -4335,6 +4391,7 @@ paths:
       summary: Delete a custom role
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organizations/{organizationId}/roles/{slug}/permissions:
     put:
       description: Replace all permissions on a custom role with the provided list.
@@ -4457,6 +4514,7 @@ paths:
       summary: Set permissions for a custom role
       tags:
         - authorization
+      x-required-scope: authz:write
     post:
       description: >-
         Add a single permission to a custom role. If the permission is already
@@ -4583,6 +4641,7 @@ paths:
       summary: Add a permission to a custom role
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organizations/{organizationId}/roles/{slug}/permissions/{permissionSlug}:
     delete:
       description: Remove a single permission from a custom role by its slug.
@@ -4631,6 +4690,7 @@ paths:
       summary: Remove a permission from a custom role
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organizations/{organization_id}/resources/{resource_type_slug}/{external_id}:
     get:
       description: >-
@@ -4689,6 +4749,7 @@ paths:
       summary: Get a resource by external ID
       tags:
         - authorization
+      x-required-scope: authz:read
     patch:
       description: Update an existing authorization resource using its external ID.
       operationId: AuthorizationResourcesByExternalIdController_updateByExternalId
@@ -4836,6 +4897,7 @@ paths:
             by_external_id:
               - parent_resource_external_id
               - parent_resource_type_slug
+      x-required-scope: authz:write
     delete:
       description: >-
         Delete an authorization resource by organization, resource type, and
@@ -4904,6 +4966,7 @@ paths:
       summary: Delete an authorization resource by external ID
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/organizations/{organization_id}/resources/{resource_type_slug}/{external_id}/organization_memberships:
     get:
       description: >-
@@ -5043,6 +5106,7 @@ paths:
       summary: List memberships for a resource by external ID
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/organizations/{organization_id}/resources/{resource_type_slug}/{external_id}/role_assignments:
     get:
       description: >-
@@ -5154,6 +5218,7 @@ paths:
       summary: List role assignments for a resource by external ID
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/permissions:
     get:
       description: Get a list of all permissions in your WorkOS environment.
@@ -5221,6 +5286,7 @@ paths:
       summary: List permissions
       tags:
         - permissions
+      x-required-scope: authz:read
     post:
       description: >-
         Create a new permission in your WorkOS environment. The permission can
@@ -5326,6 +5392,7 @@ paths:
       summary: Create a permission
       tags:
         - permissions
+      x-required-scope: authz:write
   /authorization/permissions/{slug}:
     get:
       description: Retrieve a permission by its unique slug.
@@ -5357,6 +5424,7 @@ paths:
       summary: Get a permission
       tags:
         - permissions
+      x-required-scope: authz:read
     patch:
       description: >-
         Update an existing permission. Only the fields provided in the request
@@ -5407,6 +5475,7 @@ paths:
       summary: Update a permission
       tags:
         - permissions
+      x-required-scope: authz:write
     delete:
       description: Delete an existing permission. System permissions cannot be deleted.
       operationId: AuthorizationPermissionsController_delete
@@ -5439,6 +5508,7 @@ paths:
       summary: Delete a permission
       tags:
         - permissions
+      x-required-scope: authz:write
   /authorization/resources:
     get:
       description: Get a paginated list of authorization resources.
@@ -5582,6 +5652,7 @@ paths:
             by_external_id:
               - parent_resource_type_slug
               - parent_external_id
+      x-required-scope: authz:read
     post:
       description: Create a new authorization resource.
       operationId: AuthorizationResourcesController_create
@@ -5708,6 +5779,7 @@ paths:
             by_external_id:
               - parent_resource_external_id
               - parent_resource_type_slug
+      x-required-scope: authz:write
   /authorization/resources/{resource_id}:
     get:
       description: Retrieve the details of an authorization resource by its ID.
@@ -5754,6 +5826,7 @@ paths:
       summary: Get a resource
       tags:
         - authorization
+      x-required-scope: authz:read
     patch:
       description: Update an existing authorization resource.
       operationId: AuthorizationResourcesController_update
@@ -5879,6 +5952,7 @@ paths:
       tags:
         - authorization
       x-mutually-exclusive-body-groups: *ref_0
+      x-required-scope: authz:write
     delete:
       description: Delete an authorization resource and all its descendants.
       operationId: AuthorizationResourcesController_delete
@@ -5931,6 +6005,7 @@ paths:
       summary: Delete an authorization resource
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/resources/{resource_id}/organization_memberships:
     get:
       description: >-
@@ -6054,6 +6129,7 @@ paths:
       summary: List organization memberships for resource
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/resources/{resource_id}/role_assignments:
     get:
       description: >-
@@ -6149,6 +6225,7 @@ paths:
       summary: List role assignments for a resource
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/roles:
     post:
       description: Create a new environment role.
@@ -6267,6 +6344,7 @@ paths:
       summary: Create an environment role
       tags:
         - authorization
+      x-required-scope: authz:write
     get:
       description: List all environment roles in priority order.
       operationId: AuthorizationRolesController_list
@@ -6287,6 +6365,7 @@ paths:
       summary: List environment roles
       tags:
         - authorization
+      x-required-scope: authz:read
   /authorization/roles/{slug}:
     get:
       description: Get an environment role by its slug.
@@ -6321,6 +6400,7 @@ paths:
       summary: Get an environment role
       tags:
         - authorization
+      x-required-scope: authz:read
     patch:
       description: Update an existing environment role.
       operationId: AuthorizationRolesController_update
@@ -6439,6 +6519,7 @@ paths:
       summary: Update an environment role
       tags:
         - authorization
+      x-required-scope: authz:write
   /authorization/roles/{slug}/permissions:
     put:
       description: Replace all permissions on an environment role with the provided list.
@@ -6560,6 +6641,7 @@ paths:
       summary: Set permissions for an environment role
       tags:
         - authorization
+      x-required-scope: authz:write
     post:
       description: >-
         Add a single permission to an environment role. If the permission is
@@ -6679,6 +6761,7 @@ paths:
       summary: Add a permission to an environment role
       tags:
         - authorization
+      x-required-scope: authz:write
   /client/token:
     post:
       description: >-
@@ -6720,6 +6803,7 @@ paths:
       summary: Generate a Widgets API token
       tags:
         - client
+      x-required-scope: widgets:write
   /connect/applications:
     get:
       description: >-
@@ -6815,6 +6899,7 @@ paths:
       summary: List Connect Applications
       tags:
         - applications
+      x-required-scope: connect:read
     post:
       description: >-
         Create a new Connect Application. Supports both OAuth and
@@ -6851,6 +6936,7 @@ paths:
       summary: Create a Connect Application
       tags:
         - applications
+      x-required-scope: connect:write
   /connect/applications/{id}:
     get:
       description: Retrieve details for a specific Connect Application by ID or client ID.
@@ -6879,6 +6965,7 @@ paths:
       summary: Get a Connect Application
       tags:
         - applications
+      x-required-scope: connect:read
     put:
       description: >-
         Update an existing Connect Application. For OAuth applications, you can
@@ -6921,6 +7008,7 @@ paths:
       summary: Update a Connect Application
       tags:
         - applications
+      x-required-scope: connect:write
     delete:
       description: Delete an existing Connect Application.
       operationId: ApplicationsController_delete
@@ -6944,6 +7032,7 @@ paths:
       summary: Delete a Connect Application
       tags:
         - applications
+      x-required-scope: connect:write
   /connect/applications/{id}/client_secrets:
     get:
       description: List all client secrets associated with a Connect Application.
@@ -7015,6 +7104,7 @@ paths:
       summary: List Client Secrets for a Connect Application
       tags:
         - application.client-secrets
+      x-required-scope: connect:read
     post:
       description: Create new secrets for a Connect Application.
       operationId: ApplicationCredentialsController_create
@@ -7054,6 +7144,7 @@ paths:
       summary: Create a new client secret for a Connect Application
       tags:
         - application.client-secrets
+      x-required-scope: connect:write
   /connect/client_secrets/{id}:
     delete:
       description: Delete (revoke) an existing client secret.
@@ -7078,6 +7169,7 @@ paths:
       summary: Delete a Client Secret
       tags:
         - application.client-secrets
+      x-required-scope: connect:write
   /connections:
     post:
       description: >-
@@ -7146,6 +7238,7 @@ paths:
               - saml_options
             oidc:
               - oidc_options
+      x-required-scope: sso:write
     get:
       description: >-
         Get a list of all of your existing connections matching the criteria
@@ -7300,6 +7393,7 @@ paths:
       summary: List Connections
       tags:
         - connections
+      x-required-scope: sso:read
   /connections/{connectionId}/saml_idp_signing_certs:
     get:
       description: >-
@@ -7343,6 +7437,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:read
     post:
       description: >-
         Adds an Identity Provider signing certificate to the connection, so SAML
@@ -7399,6 +7494,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:write
   /connections/{connectionId}/saml_idp_signing_certs/{certificateId}:
     delete:
       description: >-
@@ -7447,6 +7543,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:write
   /connections/{connectionId}/saml_sp_encryption_certs:
     get:
       description: >-
@@ -7490,6 +7587,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:read
     post:
       description: >-
         Generates a new encryption key pair for the connection and returns its
@@ -7549,6 +7647,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:write
   /connections/{connectionId}/saml_sp_encryption_certs/{certificateId}:
     delete:
       description: >-
@@ -7592,6 +7691,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:write
   /connections/{connectionId}/saml_sp_signing_cert:
     get:
       description: >-
@@ -7636,6 +7736,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:read
     post:
       description: >-
         Generates a new request signing key pair for the connection and returns
@@ -7694,6 +7795,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:write
   /connections/{connectionId}/saml_sp_signing_cert/{certificateId}:
     delete:
       description: >-
@@ -7737,6 +7839,7 @@ paths:
       tags:
         - connections
       x-feature-flag: connections-api-migrations-capabilities-api
+      x-required-scope: sso:write
   /connections/{id}:
     patch:
       description: >-
@@ -7810,6 +7913,7 @@ paths:
               - saml_options
             oidc:
               - oidc_options
+      x-required-scope: sso:write
     get:
       description: Get the details of an existing connection.
       operationId: ConnectionsController_find
@@ -7843,6 +7947,7 @@ paths:
       summary: Get a Connection
       tags:
         - connections
+      x-required-scope: sso:read
     delete:
       description: Permanently deletes an existing connection. It cannot be undone.
       operationId: ConnectionsController_delete
@@ -7874,6 +7979,7 @@ paths:
       summary: Delete a Connection
       tags:
         - connections
+      x-required-scope: sso:write
   /data-integrations:
     post:
       description: >-
@@ -7940,6 +8046,7 @@ paths:
       summary: Create a data integration
       tags:
         - pipes
+      x-required-scope: pipes:write
     get:
       description: >-
         Lists the environment's data integrations configured with `custom` or
@@ -8041,6 +8148,7 @@ paths:
       summary: List data integrations
       tags:
         - pipes
+      x-required-scope: pipes:read
   /data-integrations/finish:
     post:
       description: >-
@@ -8119,6 +8227,7 @@ paths:
       summary: Finish connection
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}:
     get:
       description: Retrieves the user-owned data integration by its slug.
@@ -8159,6 +8268,7 @@ paths:
       summary: Get a data integration
       tags:
         - pipes
+      x-required-scope: pipes:read
     put:
       description: >-
         Updates the description, enabled state, or custom credentials of the
@@ -8233,6 +8343,7 @@ paths:
       summary: Update a data integration
       tags:
         - pipes
+      x-required-scope: pipes:write
     delete:
       description: >-
         Deletes the user-owned data integration and all of its connected
@@ -8271,6 +8382,7 @@ paths:
       summary: Delete a data integration
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}/api-key:
     post:
       description: >-
@@ -8443,6 +8555,7 @@ paths:
       summary: Create another API key connected account
       tags:
         - pipes
+      x-required-scope: pipes:write
     put:
       description: >-
         Creates or updates an API-key-based installation for the specified
@@ -8600,6 +8713,7 @@ paths:
       summary: Upsert an API key for a connected account
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}/authorize:
     post:
       description: >-
@@ -8788,6 +8902,7 @@ paths:
       summary: Get authorization URL
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}/client-credentials:
     post:
       description: >-
@@ -8975,6 +9090,7 @@ paths:
       summary: Create another client credentials connected account
       tags:
         - pipes
+      x-required-scope: pipes:write
     put:
       description: >-
         Creates or updates a client-credentials-based installation for the
@@ -9147,6 +9263,7 @@ paths:
       summary: Upsert client credentials for a connected account
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}/credentials:
     post:
       description: >-
@@ -9185,6 +9302,7 @@ paths:
                     credentials are vended on behalf of; they must be an active
                     member of the organization.
                   example: user_01EHZNVPK3SFK441A1RGBFSHRT
+                  x-required-scope: pipes:read
                 organization_id:
                   type: string
                   description: >-
@@ -9193,6 +9311,7 @@ paths:
                     organization. Required when `connection_owner` is
                     `organization`.
                   example: org_01EHZNVPK3SFK441A1RGBFSHRT
+                  x-required-scope: pipes:read
                 connected_account_id:
                   type: string
                   minLength: 1
@@ -9201,6 +9320,7 @@ paths:
                     identifier. Use this to select a specific connection when
                     the user has several for this provider.
                   example: data_installation_01EHZNVPK3SFK441A1RGBFSHRT
+                  x-required-scope: pipes:read
                 connection_owner:
                   type: string
                   enum:
@@ -9285,6 +9405,7 @@ paths:
       summary: Vend credentials for a connected account
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}/organization:
     get:
       description: >-
@@ -9367,6 +9488,7 @@ paths:
       summary: Get an organization-owned data integration
       tags:
         - pipes
+      x-required-scope: pipes:read
     put:
       description: >-
         Updates the description, enabled state, or custom credentials of the
@@ -9480,6 +9602,7 @@ paths:
       summary: Update an organization-owned data integration
       tags:
         - pipes
+      x-required-scope: pipes:write
     delete:
       description: >-
         Deletes the organization-owned data integration for a provider and all
@@ -9520,6 +9643,7 @@ paths:
       summary: Delete an organization-owned data integration
       tags:
         - pipes
+      x-required-scope: pipes:write
   /data-integrations/{slug}/token:
     post:
       description: >-
@@ -9550,6 +9674,7 @@ paths:
                     credentials are vended on behalf of; they must be an active
                     member of the organization.
                   example: user_01EHZNVPK3SFK441A1RGBFSHRT
+                  x-required-scope: pipes:read
                 organization_id:
                   type: string
                   description: >-
@@ -9558,6 +9683,7 @@ paths:
                     organization. Required when `connection_owner` is
                     `organization`.
                   example: org_01EHZNVPK3SFK441A1RGBFSHRT
+                  x-required-scope: pipes:read
                 connected_account_id:
                   type: string
                   minLength: 1
@@ -9566,6 +9692,7 @@ paths:
                     identifier. Use this to select a specific connection when
                     the user has several for this provider.
                   example: data_installation_01EHZNVPK3SFK441A1RGBFSHRT
+                  x-required-scope: pipes:read
                 connection_owner:
                   type: string
                   enum:
@@ -9637,6 +9764,7 @@ paths:
       summary: Get an access token for a connected account
       tags:
         - pipes
+      x-required-scope: pipes:write
   /directories:
     get:
       description: >-
@@ -9724,6 +9852,7 @@ paths:
       summary: List Directories
       tags:
         - directories
+      x-required-scope: dsync:read
   /directories/{directoryId}/groups:
     get:
       description: >-
@@ -9859,6 +9988,7 @@ paths:
       summary: List Groups for a Directory
       tags:
         - directory-groups
+      x-required-scope: dsync:read
   /directories/{directoryId}/groups/{groupId}:
     get:
       description: Get the details of a Directory Group in a Directory.
@@ -9900,6 +10030,7 @@ paths:
       summary: Get a Group for a Directory
       tags:
         - directory-groups
+      x-required-scope: dsync:read
   /directories/{directoryId}/users:
     get:
       description: >-
@@ -10051,6 +10182,7 @@ paths:
       summary: List Users for a Directory
       tags:
         - directory-users
+      x-required-scope: dsync:read
   /directories/{directoryId}/users/{userId}:
     get:
       description: Get the details of a Directory User in a Directory.
@@ -10092,6 +10224,7 @@ paths:
       summary: Get a User for a Directory
       tags:
         - directory-users
+      x-required-scope: dsync:read
   /directories/{id}:
     get:
       description: Get the details of an existing directory.
@@ -10126,6 +10259,7 @@ paths:
       summary: Get a Directory
       tags:
         - directories
+      x-required-scope: dsync:read
     delete:
       description: Permanently deletes an existing directory. It cannot be undone.
       operationId: DirectoriesController_deleteDirectory
@@ -10154,6 +10288,7 @@ paths:
       summary: Delete a Directory
       tags:
         - directories
+      x-required-scope: dsync:write
   /directories/{id}/sync:
     post:
       description: >-
@@ -10224,6 +10359,7 @@ paths:
       summary: Sync a Directory
       tags:
         - directories
+      x-required-scope: dsync:write
   /directory_groups:
     get:
       deprecated: true
@@ -10325,6 +10461,7 @@ paths:
       summary: List Directory Groups
       tags:
         - directory-groups
+      x-required-scope: dsync:read
   /directory_groups/{id}:
     get:
       deprecated: true
@@ -10362,6 +10499,7 @@ paths:
       summary: Get a Directory Group
       tags:
         - directory-groups
+      x-required-scope: dsync:read
   /directory_users:
     get:
       deprecated: true
@@ -10488,6 +10626,7 @@ paths:
       summary: List Directory Users
       tags:
         - directory-users
+      x-required-scope: dsync:read
   /directory_users/{id}:
     get:
       deprecated: true
@@ -10525,6 +10664,7 @@ paths:
       summary: Get a Directory User
       tags:
         - directory-users
+      x-required-scope: dsync:read
   /events:
     get:
       description: >-
@@ -10625,6 +10765,7 @@ paths:
       summary: List events
       tags:
         - events
+      x-required-scope: events:read
   /feature-flags:
     get:
       description: >-
@@ -10696,6 +10837,7 @@ paths:
       summary: List feature flags
       tags:
         - feature-flags
+      x-required-scope: flags:read
   /feature-flags/{slug}:
     get:
       description: Get the details of an existing feature flag by its slug.
@@ -10724,6 +10866,73 @@ paths:
       summary: Get a feature flag
       tags:
         - feature-flags
+      x-required-scope: flags:read
+    patch:
+      description: >-
+        Updates a feature flag's configuration in the current environment.
+        Omitted fields are left unchanged.
+      operationId: FeatureFlagsController_updateFeatureFlag
+      parameters:
+        - name: slug
+          required: true
+          in: path
+          description: A unique key to reference the Feature Flag.
+          schema:
+            type: string
+            example: advanced-analytics
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                  description: >-
+                    Whether the flag is enabled in the current environment. A
+                    disabled flag serves `false` to everyone.
+                  example: true
+                default_value:
+                  type: boolean
+                  description: >-
+                    The value served in the current environment when no
+                    targeting rule matches.
+                  example: false
+              description: >-
+                Fields to update on the flag's configuration in the current
+                environment. Omitted fields are left unchanged.
+              additionalProperties: false
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Flag'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+      summary: Update a feature flag
+      tags:
+        - feature-flags
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:write
   /feature-flags/{slug}/disable:
     put:
       description: Disables a feature flag in the current environment.
@@ -10853,6 +11062,7 @@ paths:
       summary: Disable a feature flag
       tags:
         - feature-flags
+      x-required-scope: flags:write
   /feature-flags/{slug}/enable:
     put:
       description: Enables a feature flag in the current environment.
@@ -10982,6 +11192,7 @@ paths:
       summary: Enable a feature flag
       tags:
         - feature-flags
+      x-required-scope: flags:write
   /feature-flags/{slug}/targets/{resourceId}:
     post:
       description: >-
@@ -11027,6 +11238,7 @@ paths:
       summary: Add a feature flag target
       tags:
         - feature-flags.targets
+      x-required-scope: flags:write
     delete:
       description: >-
         Removes a target from the feature flag's target list in the current
@@ -11072,6 +11284,520 @@ paths:
       summary: Remove a feature flag target
       tags:
         - feature-flags.targets
+      x-required-scope: flags:write
+  /flag_rules:
+    post:
+      description: >-
+        Add a Flag Rule with no targets to the end of the Feature Flag's rules
+        in the current environment.
+      operationId: FlagRulesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagRuleDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagRule'
+        '400':
+          description: The `target_type` is not a valid target type slug.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '422':
+          description: >-
+            The body failed validation, or the custom target type is not
+            registered for this project.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/UnregisteredFlagTargetTypeErrorBody'
+      summary: Create a flag rule
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:write
+    get:
+      description: >-
+        List a Feature Flag's rules in the current environment, in evaluation
+        order. A cursor that names a deleted rule, or a rule of another Feature
+        Flag or environment, returns an empty page. Edits to the Feature Flag's
+        rules can change positions between pages.
+      operationId: FlagRulesController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            A Flag Rule ID that defines your place in the list. To fetch the
+            previous page, pass the current page's `list_metadata.before`, the
+            ID of its first rule.
+          schema:
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            A Flag Rule ID that defines your place in the list. To fetch the
+            next page, pass the current page's `list_metadata.after`, the ID of
+            its last rule.
+          schema:
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: flag_slug
+          required: true
+          in: query
+          description: The slug of the Feature Flag whose rules to list.
+          schema:
+            example: new-checkout
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagRuleList'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: List flag rules
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:read
+  /flag_rules/{id}:
+    get:
+      description: Get the details of an existing Flag Rule.
+      operationId: FlagRulesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Rule.
+          schema:
+            type: string
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagRule'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get a flag rule
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:read
+    delete:
+      description: Delete a Flag Rule and its targets.
+      operationId: FlagRulesController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Rule.
+          schema:
+            type: string
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Delete a flag rule
+      tags:
+        - feature-flags.rules
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:write
+  /flag_target_types:
+    post:
+      description: >-
+        Register a custom Flag Target Type, making its slug usable as the
+        `target_type` of a Flag Target anywhere in the project.
+      operationId: FlagTargetTypesController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagTargetTypeDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetType'
+        '400':
+          description: >-
+            The slug is malformed, names a built-in target type, or is already
+            registered.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '422':
+          description: The body failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCodeErrors'
+      summary: Create a flag target type
+      tags:
+        - feature-flags.target-types
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:write
+    get:
+      description: >-
+        Get a list of the custom Flag Target Types registered for the current
+        environment's project. The built-in `organization` and `user` target
+        types are not included.
+      operationId: FlagTargetTypesController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: Order the results by the creation time. Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetTypeList'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: List flag target types
+      tags:
+        - feature-flags.target-types
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:read
+  /flag_target_types/{id}:
+    get:
+      description: Get the details of an existing Flag Target Type.
+      operationId: FlagTargetTypesController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Target Type.
+          schema:
+            type: string
+            example: flag_target_type_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetType'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get a flag target type
+      tags:
+        - feature-flags.target-types
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:read
+  /flag_targets:
+    post:
+      description: >-
+        Add a target to a Flag Rule. The rule determines the Feature Flag, the
+        target type, and the value served.
+      operationId: FlagTargetsResourceController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlagTargetMembershipDto'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTarget'
+        '400':
+          description: The `target_id` or `target_type` is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '404':
+          description: >-
+            The Feature Flag does not exist, or a built-in target type names an
+            Organization or User that does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '409':
+          description: The target already belongs to another rule of its type.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBodyWithCode'
+        '422':
+          description: >-
+            The body failed validation, or the custom target type is not
+            registered for this project.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: >-
+                      #/components/schemas/InvalidRequestParametersErrorBodyWithErrors
+                  - $ref: '#/components/schemas/UnregisteredFlagTargetTypeErrorBody'
+      summary: Create a flag target
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:write
+    get:
+      description: >-
+        List the Flag Targets in the current environment. The rule ID, Feature
+        Flag slug, target type, and target ID filters combine.
+      operationId: FlagTargetsResourceController_list
+      parameters:
+        - name: before
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: after
+          required: false
+          in: query
+          description: >-
+            An object ID that defines your place in the list. When the ID is not
+            present, you are at the end of the list.
+          schema:
+            example: obj_1234567890
+            type: string
+        - name: limit
+          required: false
+          in: query
+          description: >-
+            Upper limit on the number of objects to return, between `1` and
+            `100`.
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 10
+            example: 10
+            type: integer
+        - name: order
+          required: false
+          in: query
+          description: Order the results by the creation time. Defaults to `normal`.
+          schema:
+            $ref: '#/components/schemas/PaginationOrder'
+        - name: rule_id
+          required: false
+          in: query
+          description: Filter by the rule ID.
+          schema:
+            example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+            type: string
+        - name: flag_slug
+          required: false
+          in: query
+          description: Filter by the Feature Flag slug.
+          schema:
+            example: new-checkout
+            type: string
+        - name: target_type
+          required: false
+          in: query
+          description: >-
+            Filter by the targeted entity type: `organization`, `user`, or a
+            custom target type slug.
+          schema:
+            example: organization
+            type: string
+        - name: target_id
+          required: false
+          in: query
+          description: Filter by the targeted entity ID.
+          schema:
+            example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTargetList'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: List flag targets
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:read
+  /flag_targets/{id}:
+    delete:
+      description: >-
+        Remove a target from its rule. The target's value then comes from the
+        next rule that matches it, or from the Feature Flag's default value.
+      operationId: FlagTargetsResourceController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Target.
+          schema:
+            type: string
+            example: flag_target_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '204':
+          description: No Content
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Delete a flag target
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:write
+    get:
+      description: Get the details of an existing Flag Target.
+      operationId: FlagTargetsResourceController_get
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Unique identifier of the Flag Target.
+          schema:
+            type: string
+            example: flag_target_01EHZNVPK3SFK441A1RGBFSHRT
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlagTarget'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+      summary: Get a flag target
+      tags:
+        - feature-flags.targets
+      x-feature-flag: dashboard-feature-flags-v2
+      x-required-scope: flags:read
   /organization_domains:
     post:
       description: Creates a new Organization Domain.
@@ -11159,6 +11885,7 @@ paths:
       summary: Create an Organization Domain
       tags:
         - organization-domains
+      x-required-scope: orgs:write
   /organization_domains/{id}:
     get:
       description: Get the details of an existing organization domain.
@@ -11187,6 +11914,7 @@ paths:
       summary: Get an Organization Domain
       tags:
         - organization-domains
+      x-required-scope: orgs:read
     delete:
       description: Permanently deletes an organization domain. It cannot be undone.
       operationId: OrganizationDomainsController_delete
@@ -11210,6 +11938,7 @@ paths:
       summary: Delete an Organization Domain
       tags:
         - organization-domains
+      x-required-scope: orgs:write
   /organization_domains/{id}/verify:
     post:
       description: Initiates verification process for an Organization Domain.
@@ -11238,6 +11967,7 @@ paths:
       summary: Verify an Organization Domain
       tags:
         - organization-domains
+      x-required-scope: orgs:write
   /organizations:
     get:
       description: >-
@@ -11330,6 +12060,7 @@ paths:
       summary: List Organizations
       tags:
         - organizations
+      x-required-scope: orgs:read
     post:
       description: Creates a new organization in the current environment.
       operationId: OrganizationsController_create
@@ -11397,6 +12128,7 @@ paths:
       summary: Create an Organization
       tags:
         - organizations
+      x-required-scope: orgs:write
   /organizations/external_id/{external_id}:
     get:
       description: >-
@@ -11427,6 +12159,7 @@ paths:
       summary: Get an Organization by External ID
       tags:
         - organizations
+      x-required-scope: orgs:read
   /organizations/{id}:
     get:
       description: Get the details of an existing organization.
@@ -11455,6 +12188,7 @@ paths:
       summary: Get an Organization
       tags:
         - organizations
+      x-required-scope: orgs:read
     put:
       description: Updates an organization in the current environment.
       operationId: OrganizationsController_updateOrganization
@@ -11539,6 +12273,7 @@ paths:
       summary: Update an Organization
       tags:
         - organizations
+      x-required-scope: orgs:write
     delete:
       description: >-
         Permanently deletes an organization in the current environment. It
@@ -11566,6 +12301,7 @@ paths:
       summary: Delete an Organization
       tags:
         - organizations
+      x-required-scope: orgs:write
   /organizations/{id}/audit_log_configuration:
     get:
       description: >-
@@ -11596,6 +12332,7 @@ paths:
       summary: Get Audit Log Configuration
       tags:
         - organizations
+      x-required-scope: audit_logs:read
   /organizations/{id}/audit_logs_retention:
     get:
       description: Get the configured event retention period for the given Organization.
@@ -11630,6 +12367,7 @@ paths:
       summary: Get Retention
       tags:
         - audit-logs
+      x-required-scope: audit_logs:read
     put:
       description: Set the event retention period for the given Organization.
       operationId: AuditLogsRetentionController_updateAuditLogsRetention
@@ -11683,6 +12421,7 @@ paths:
               - retention_period
             period_in_days:
               - retention_period_in_days
+      x-required-scope: audit_logs:write
   /organizations/{organizationId}/api_keys:
     get:
       description: Get a list of all API keys for an organization.
@@ -11747,6 +12486,7 @@ paths:
       summary: List API keys for an organization
       tags:
         - organizations.api_keys
+      x-required-scope: api_keys:read
     post:
       description: Create a new API key for an organization.
       operationId: OrganizationApiKeysController_create
@@ -11786,6 +12526,7 @@ paths:
       summary: Create an API key for an organization
       tags:
         - organizations.api_keys
+      x-required-scope: api_keys:write
   /organizations/{organizationId}/data_integration_configurations:
     get:
       description: >-
@@ -11841,6 +12582,7 @@ paths:
       summary: List providers for an organization
       tags:
         - pipes
+      x-required-scope: pipes:read
   /organizations/{organizationId}/data_integration_configurations/{slug}:
     put:
       description: >-
@@ -11926,6 +12668,7 @@ paths:
       summary: Configure a provider for an organization
       tags:
         - pipes
+      x-required-scope: pipes:write
   /organizations/{organizationId}/feature-flags:
     get:
       description: Get a list of all enabled feature flags for an organization.
@@ -11990,6 +12733,7 @@ paths:
       summary: List enabled feature flags for an organization
       tags:
         - organizations.feature-flags
+      x-required-scope: flags:read
   /organizations/{organizationId}/groups:
     post:
       description: Create a new group within an organization.
@@ -12042,6 +12786,7 @@ paths:
       summary: Create a group
       tags:
         - groups
+      x-required-scope: users:write
     get:
       description: Get a paginated list of groups within an organization.
       operationId: GroupsController_list
@@ -12128,6 +12873,7 @@ paths:
       summary: List groups
       tags:
         - groups
+      x-required-scope: users:read
   /organizations/{organizationId}/groups/{groupId}:
     get:
       description: Retrieve a group by its ID within an organization.
@@ -12169,6 +12915,7 @@ paths:
       summary: Get a group
       tags:
         - groups
+      x-required-scope: users:read
     patch:
       description: >-
         Update an existing group. Only the fields provided in the request body
@@ -12229,6 +12976,7 @@ paths:
       summary: Update a group
       tags:
         - groups
+      x-required-scope: users:write
     delete:
       description: Delete a group from an organization.
       operationId: GroupsController_delete
@@ -12265,6 +13013,7 @@ paths:
       summary: Delete a group
       tags:
         - groups
+      x-required-scope: users:write
   /organizations/{organizationId}/groups/{groupId}/organization-memberships:
     post:
       description: Add an organization membership to a group.
@@ -12324,6 +13073,7 @@ paths:
       summary: Add a member to a Group
       tags:
         - groups
+      x-required-scope: authz:write
     get:
       description: Get a list of organization memberships in a group.
       operationId: GroupMembershipsController_listMembers
@@ -12411,6 +13161,7 @@ paths:
       summary: List Group members
       tags:
         - groups
+      x-required-scope: users:read
     patch:
       description: >-
         Adds and removes organization memberships for a group in a single atomic
@@ -12471,6 +13222,7 @@ paths:
       summary: Update Group members
       tags:
         - groups
+      x-required-scope: authz:write
   /organizations/{organizationId}/groups/{groupId}/organization-memberships/{omId}:
     delete:
       description: Remove an organization membership from a group.
@@ -12515,6 +13267,7 @@ paths:
       summary: Remove a member from a Group
       tags:
         - groups
+      x-required-scope: users:write
   /organizations/{organization_id}/authorized_applications:
     get:
       description: >-
@@ -12598,6 +13351,7 @@ paths:
       summary: List authorized applications
       tags:
         - organizations.authorized-applications
+      x-required-scope: connect:read
   /organizations/{organization_id}/connected_accounts/{slug}:
     get:
       description: >-
@@ -12692,6 +13446,7 @@ paths:
       summary: Get an organization connected account
       tags:
         - organizations.data-providers
+      x-required-scope: pipes:read
     delete:
       description: >-
         Disconnects the organization's account for the provider, including
@@ -12772,6 +13527,7 @@ paths:
       summary: Delete an organization connected account
       tags:
         - organizations.data-providers
+      x-required-scope: pipes:write
     post:
       description: >-
         Imports an organization-owned [connected
@@ -12907,6 +13663,7 @@ paths:
       summary: Import an organization connected account
       tags:
         - organizations.data-providers
+      x-required-scope: pipes:write
     put:
       description: >-
         Updates an organization's [connected
@@ -13031,6 +13788,7 @@ paths:
       summary: Update an organization connected account
       tags:
         - organizations.data-providers
+      x-required-scope: pipes:write
   /organizations/{organization_id}/data_providers:
     get:
       description: >-
@@ -13124,6 +13882,7 @@ paths:
       summary: List providers for an organization
       tags:
         - organizations.data-providers
+      x-required-scope: pipes:read
   /organizations/{organization_id}/issuer_trusts:
     get:
       description: Get the issuers an organization trusts.
@@ -13153,6 +13912,7 @@ paths:
       tags:
         - organizations.issuer-trusts
       x-feature-flag: dashboard-claude-issuer-trusts
+      x-required-scope: sso:read
     post:
       description: >-
         Trust an issuer for an organization. WorkOS checks the issuer's OpenID
@@ -13240,6 +14000,7 @@ paths:
       tags:
         - organizations.issuer-trusts
       x-feature-flag: dashboard-claude-issuer-trusts
+      x-required-scope: sso:write
   /organizations/{organization_id}/issuer_trusts/{id}:
     get:
       description: Get an issuer trust by its ID.
@@ -13276,6 +14037,7 @@ paths:
       tags:
         - organizations.issuer-trusts
       x-feature-flag: dashboard-claude-issuer-trusts
+      x-required-scope: sso:read
     patch:
       description: >-
         Enable or disable an issuer trust. ID-JAGs from a disabled issuer are
@@ -13347,6 +14109,7 @@ paths:
       tags:
         - organizations.issuer-trusts
       x-feature-flag: dashboard-claude-issuer-trusts
+      x-required-scope: sso:write
     delete:
       description: >-
         Stop trusting an issuer. ID-JAGs from the issuer are rejected from then
@@ -13386,6 +14149,7 @@ paths:
       tags:
         - organizations.issuer-trusts
       x-feature-flag: dashboard-claude-issuer-trusts
+      x-required-scope: sso:write
   /organizations/{organization_id}/it_contacts:
     get:
       description: Get the IT contacts for an organization.
@@ -13420,6 +14184,7 @@ paths:
       summary: List IT contacts
       tags:
         - organizations.it-contacts
+      x-required-scope: orgs:read
     post:
       description: >-
         Add an IT contact to an organization. No Admin Portal invitation is
@@ -13480,6 +14245,7 @@ paths:
       summary: Create an IT contact
       tags:
         - organizations.it-contacts
+      x-required-scope: orgs:write
   /organizations/{organization_id}/it_contacts/{contact_id}:
     delete:
       description: >-
@@ -13525,6 +14291,7 @@ paths:
       summary: Delete an IT contact
       tags:
         - organizations.it-contacts
+      x-required-scope: orgs:write
   /organizations/{organization_id}/it_contacts/{contact_id}/invite:
     post:
       description: >-
@@ -13603,6 +14370,7 @@ paths:
       tags:
         - organizations.it-contacts
       x-sends-email: true
+      x-required-scope: orgs:write
   /organizations/{organization_id}/it_contacts/{contact_id}/revoke:
     post:
       description: Revoke the organization's active Admin Portal invitation.
@@ -13646,6 +14414,7 @@ paths:
       summary: Revoke an IT contact's invitation
       tags:
         - organizations.it-contacts
+      x-required-scope: orgs:write
   /platform/teams:
     post:
       description: >-
@@ -13683,6 +14452,7 @@ paths:
       summary: Create a team
       tags:
         - platform.teams
+      x-required-scope: none
   /platform/teams/{team_id}:
     get:
       description: >-
@@ -13714,6 +14484,7 @@ paths:
       summary: Get a team
       tags:
         - platform.teams
+      x-required-scope: none
   /portal/generate_link:
     post:
       description: Generate a Portal Link scoped to an Organization.
@@ -13765,6 +14536,7 @@ paths:
       summary: Generate a Portal Link
       tags:
         - admin-portal
+      x-required-scope: portal:write
   /portal/revoke_link:
     post:
       description: >-
@@ -13801,6 +14573,7 @@ paths:
       summary: Revoke a Portal Link
       tags:
         - admin-portal
+      x-required-scope: portal:write
   /protected_resources:
     post:
       description: >-
@@ -13901,6 +14674,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
     get:
       description: Lists the Protected Resources in the environment.
       operationId: ProtectedResourcesController_list
@@ -13970,6 +14744,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:read
   /protected_resources/{id}:
     get:
       description: Gets a Protected Resource by its ID.
@@ -14011,6 +14786,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:read
     patch:
       description: Renames a Protected Resource. The slug and kind do not change.
       operationId: ProtectedResourcesController_update
@@ -14081,6 +14857,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
     delete:
       description: >-
         Deletes a Protected Resource. A Protected Resource that resource
@@ -14132,6 +14909,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
   /protected_resources/{id}/agent_blueprints/{agent_blueprint_id}:
     put:
       description: >-
@@ -14192,6 +14970,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
     delete:
       description: >-
         Unlinks an Agent Blueprint from a Protected Resource and revokes the
@@ -14238,6 +15017,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
   /protected_resources/{id}/indicators:
     get:
       description: >-
@@ -14368,6 +15148,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:read
   /protected_resources/{id}/indicators/{indicator_id}:
     put:
       description: >-
@@ -14442,6 +15223,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
     delete:
       description: >-
         Detaches an MCP resource indicator or template from a Protected
@@ -14503,6 +15285,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
   /protected_resources/{id}/permissions:
     get:
       description: >-
@@ -14592,6 +15375,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:read
     post:
       description: >-
         Links Permissions to a Protected Resource by slug, or changes the kind
@@ -14698,6 +15482,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
   /protected_resources/{id}/permissions/{permission_slug}:
     put:
       description: >-
@@ -14789,6 +15574,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
     delete:
       description: Unlinks a Permission from a Protected Resource.
       operationId: ProtectedResourcesController_unlinkPermission
@@ -14832,6 +15618,7 @@ paths:
       tags:
         - protected-resources
       x-feature-flag: protected-resources-api
+      x-required-scope: protected_resources:write
   /radar/attempts:
     post:
       description: Assess a request for risk using the Radar engine and receive a verdict.
@@ -14909,6 +15696,7 @@ paths:
       summary: Create an attempt
       tags:
         - radar
+      x-required-scope: radar:write
   /radar/attempts/{id}:
     put:
       description: >-
@@ -14967,6 +15755,7 @@ paths:
       summary: Update a Radar attempt
       tags:
         - radar
+      x-required-scope: radar:write
   /radar/detections/{id}:
     get:
       description: >-
@@ -15003,6 +15792,7 @@ paths:
       summary: Get a Radar detection
       tags:
         - radar
+      x-required-scope: radar:read
   /radar/lists/{type}/{action}:
     post:
       description: Add an entry to a Radar list.
@@ -15077,6 +15867,7 @@ paths:
       summary: Add an entry to a Radar list
       tags:
         - radar
+      x-required-scope: radar:write
     delete:
       description: Remove an entry from a Radar list.
       operationId: RadarStandaloneController_deleteRadarListEntry
@@ -15141,6 +15932,7 @@ paths:
       summary: Remove an entry from a Radar list
       tags:
         - radar
+      x-required-scope: radar:write
   /sso/authorize:
     get:
       description: Initiates the single sign-on flow.
@@ -15343,6 +16135,7 @@ paths:
       tags:
         - sso
       x-public-client: true
+      x-required-scope: none
   /sso/jwks/{clientId}:
     get:
       description: >-
@@ -15379,6 +16172,7 @@ paths:
       tags:
         - user-management.session-tokens
       x-public-client: true
+      x-required-scope: none
   /sso/logout:
     get:
       description: >-
@@ -15426,6 +16220,7 @@ paths:
       tags:
         - sso
       x-public-client: true
+      x-required-scope: none
   /sso/logout/authorize:
     post:
       description: >-
@@ -15473,6 +16268,7 @@ paths:
       summary: Logout Authorize
       tags:
         - sso
+      x-required-scope: authn:write
   /sso/profile:
     get:
       description: >-
@@ -15509,6 +16305,7 @@ paths:
       tags:
         - sso
       x-public-client: true
+      x-required-scope: none
   /sso/token:
     post:
       description: >-
@@ -15588,6 +16385,7 @@ paths:
       summary: Get a Profile and Token
       tags:
         - sso
+      x-required-scope: authn:write
   /user_management/authenticate:
     post:
       description: >-
@@ -16268,6 +17066,7 @@ paths:
       summary: Authenticate
       tags:
         - user-management.authentication
+      x-required-scope: authn:write
   /user_management/authkit_oauth_resources:
     post:
       description: >-
@@ -16316,6 +17115,7 @@ paths:
       summary: Create an MCP resource indicator
       tags:
         - user-management.authkit-oauth-resources
+      x-required-scope: connect:write
     get:
       description: Lists the MCP resource indicators configured for an environment.
       operationId: AuthkitOauthResourcesController_list
@@ -16424,6 +17224,7 @@ paths:
       summary: List MCP resource indicators
       tags:
         - user-management.authkit-oauth-resources
+      x-required-scope: connect:read
   /user_management/authkit_oauth_resources/{id}:
     delete:
       description: >-
@@ -16462,6 +17263,7 @@ paths:
       summary: Delete an MCP resource indicator
       tags:
         - user-management.authkit-oauth-resources
+      x-required-scope: connect:write
   /user_management/authorize:
     get:
       description: >-
@@ -16663,6 +17465,7 @@ paths:
       tags:
         - user-management.authentication
       x-public-client: true
+      x-required-scope: none
   /user_management/authorize/device:
     post:
       description: >-
@@ -16710,6 +17513,7 @@ paths:
       tags:
         - user-management.authentication
       x-public-client: true
+      x-required-scope: none
   /user_management/cors_origins:
     post:
       description: >-
@@ -16745,6 +17549,7 @@ paths:
       summary: Create a CORS origin
       tags:
         - user-management.cors-origins
+      x-required-scope: authkit:write
     get:
       description: Lists the CORS origins for the current environment.
       operationId: CorsOriginsController_list
@@ -16851,6 +17656,7 @@ paths:
       summary: List CORS origins
       tags:
         - user-management.cors-origins
+      x-required-scope: authkit:read
   /user_management/cors_origins/{id}:
     delete:
       description: Deletes a CORS origin from the API key's application.
@@ -16887,6 +17693,7 @@ paths:
       summary: Delete a CORS origin
       tags:
         - user-management.cors-origins
+      x-required-scope: authkit:write
   /user_management/email_verification/{id}:
     get:
       description: >-
@@ -16917,6 +17724,7 @@ paths:
       summary: Get an email verification code
       tags:
         - user-management.users
+      x-required-scope: user_creds:read
   /user_management/invitations:
     get:
       description: Get a list of all of invitations matching the criteria specified.
@@ -17001,6 +17809,7 @@ paths:
       summary: List invitations
       tags:
         - user-management.invitations
+      x-required-scope: user_creds:read
     post:
       description: Sends an invitation email to the recipient.
       operationId: UserlandUserInvitesController_create
@@ -17040,6 +17849,7 @@ paths:
       tags:
         - user-management.invitations
       x-sends-email: true
+      x-required-scope: user_creds:write
   /user_management/invitations/by_token/{token}:
     get:
       description: Retrieve an existing invitation using the token.
@@ -17068,6 +17878,7 @@ paths:
       summary: Find an invitation by token
       tags:
         - user-management.invitations
+      x-required-scope: authn:read
   /user_management/invitations/{id}:
     get:
       description: Get the details of an existing invitation.
@@ -17096,6 +17907,7 @@ paths:
       summary: Get an invitation
       tags:
         - user-management.invitations
+      x-required-scope: user_creds:read
   /user_management/invitations/{id}/accept:
     post:
       description: >-
@@ -17246,6 +18058,7 @@ paths:
       summary: Accept an invitation
       tags:
         - user-management.invitations
+      x-required-scope: users:write
   /user_management/invitations/{id}/resend:
     post:
       description: >-
@@ -17295,6 +18108,7 @@ paths:
       tags:
         - user-management.invitations
       x-sends-email: true
+      x-required-scope: user_creds:write
   /user_management/invitations/{id}/revoke:
     post:
       description: Revokes an existing invitation.
@@ -17437,6 +18251,7 @@ paths:
       summary: Revoke an invitation
       tags:
         - user-management.invitations
+      x-required-scope: users:write
   /user_management/jwt_template:
     get:
       description: Get the JWT template for the current environment.
@@ -17458,6 +18273,7 @@ paths:
       summary: Get JWT template
       tags:
         - user-management.jwt-template
+      x-required-scope: authkit:read
     put:
       description: Update the JWT template for the current environment.
       operationId: JwtTemplatesController_updateJwtTemplate
@@ -17493,6 +18309,7 @@ paths:
       summary: Update JWT template
       tags:
         - user-management.jwt-template
+      x-required-scope: authkit:write
   /user_management/logout_uris:
     post:
       description: >-
@@ -17563,6 +18380,7 @@ paths:
       summary: Create a logout URI
       tags:
         - user-management.logout-uris
+      x-required-scope: authkit:write
     get:
       description: Lists the logout URIs of the API key's application.
       operationId: LogoutUrisController_list
@@ -17671,6 +18489,7 @@ paths:
       summary: List logout URIs
       tags:
         - user-management.logout-uris
+      x-required-scope: authkit:read
   /user_management/logout_uris/{id}:
     delete:
       description: >-
@@ -17708,6 +18527,7 @@ paths:
       summary: Delete a logout URI
       tags:
         - user-management.logout-uris
+      x-required-scope: authkit:write
   /user_management/magic_auth:
     post:
       description: >-
@@ -17774,6 +18594,7 @@ paths:
       tags:
         - user-management.magic-auth
       x-sends-email: true
+      x-required-scope: user_creds:write
   /user_management/magic_auth/{id}:
     get:
       description: >-
@@ -17805,6 +18626,7 @@ paths:
       summary: Get Magic Auth code details
       tags:
         - user-management.magic-auth
+      x-required-scope: user_creds:read
   /user_management/organization_memberships:
     get:
       description: >-
@@ -17922,6 +18744,7 @@ paths:
       summary: List organization memberships
       tags:
         - user-management.organization-membership
+      x-required-scope: users:read
     post:
       description: >-
         Creates a new `active` organization membership for the given
@@ -18072,6 +18895,7 @@ paths:
               - role_slug
             multiple:
               - role_slugs
+      x-required-scope: users:write
   /user_management/organization_memberships/{id}:
     get:
       description: Get the details of an existing organization membership.
@@ -18100,6 +18924,7 @@ paths:
       summary: Get an organization membership
       tags:
         - user-management.organization-membership
+      x-required-scope: users:read
     delete:
       description: >-
         Permanently deletes an existing organization membership. It cannot be
@@ -18131,6 +18956,7 @@ paths:
       summary: Delete an organization membership
       tags:
         - user-management.organization-membership
+      x-required-scope: users:write
     put:
       description: Update the details of an existing organization membership.
       operationId: UserlandUserOrganizationMembershipsController_update
@@ -18183,6 +19009,7 @@ paths:
               - role_slug
             multiple:
               - role_slugs
+      x-required-scope: users:write
   /user_management/organization_memberships/{id}/deactivate:
     put:
       description: >-
@@ -18329,6 +19156,7 @@ paths:
       summary: Deactivate an organization membership
       tags:
         - user-management.organization-membership
+      x-required-scope: users:write
   /user_management/organization_memberships/{id}/reactivate:
     put:
       description: >-
@@ -18385,6 +19213,7 @@ paths:
       summary: Reactivate an organization membership
       tags:
         - user-management.organization-membership
+      x-required-scope: users:write
   /user_management/organization_memberships/{omId}/groups:
     get:
       description: Get a list of groups that an organization membership belongs to.
@@ -18459,6 +19288,7 @@ paths:
       summary: List groups
       tags:
         - user-management.organization-membership.groups
+      x-required-scope: users:read
   /user_management/password_reset:
     post:
       description: Creates a one-time token that can be used to reset a user's password.
@@ -18505,6 +19335,7 @@ paths:
       tags:
         - user-management.users
       x-sends-email: true
+      x-required-scope: user_creds:write
   /user_management/password_reset/confirm:
     post:
       description: >-
@@ -18553,6 +19384,7 @@ paths:
       summary: Reset the password
       tags:
         - user-management.users
+      x-required-scope: authn:write
   /user_management/password_reset/{id}:
     get:
       description: >-
@@ -18583,6 +19415,7 @@ paths:
       summary: Get a password reset token
       tags:
         - user-management.users
+      x-required-scope: user_creds:read
   /user_management/radar_challenges:
     post:
       description: >-
@@ -18608,6 +19441,7 @@ paths:
       summary: Send a Radar SMS challenge
       tags:
         - user-management.authentication
+      x-required-scope: authn:write
   /user_management/radar_challenges/{id}:
     get:
       description: Get the details of an existing Radar Challenge, including the OTP code.
@@ -18636,6 +19470,7 @@ paths:
       summary: Get Radar Challenge details
       tags:
         - user-management.authentication
+      x-required-scope: user_creds:read
   /user_management/redirect_uris:
     post:
       description: Creates a new redirect URI for an application.
@@ -18688,6 +19523,7 @@ paths:
       summary: Create a redirect URI
       tags:
         - user-management.redirect-uris
+      x-required-scope: authkit:write
     get:
       description: Lists the redirect URIs for an environment.
       operationId: RedirectUrisController_list
@@ -18796,6 +19632,7 @@ paths:
       summary: List redirect URIs
       tags:
         - user-management.redirect-uris
+      x-required-scope: authkit:read
   /user_management/redirect_uris/{id}:
     get:
       description: Gets a redirect URI of an application.
@@ -18834,6 +19671,7 @@ paths:
       summary: Get a redirect URI
       tags:
         - user-management.redirect-uris
+      x-required-scope: authkit:read
     patch:
       description: >-
         Updates a redirect URI. Setting `default` to `true` makes it the
@@ -18917,6 +19755,7 @@ paths:
       summary: Update a redirect URI
       tags:
         - user-management.redirect-uris
+      x-required-scope: authkit:write
     delete:
       description: Deletes a redirect URI from an application.
       operationId: RedirectUrisController_delete
@@ -18958,6 +19797,7 @@ paths:
       summary: Delete a redirect URI
       tags:
         - user-management.redirect-uris
+      x-required-scope: authkit:write
   /user_management/sessions/logout:
     get:
       description: Logout a user from the current [session](/reference/authkit/session).
@@ -19005,6 +19845,7 @@ paths:
       tags:
         - user-management.authentication
       x-public-client: true
+      x-required-scope: none
   /user_management/sessions/revoke:
     post:
       description: Revoke a [user session](/reference/authkit/session).
@@ -19028,6 +19869,7 @@ paths:
       summary: Revoke Session
       tags:
         - user-management.authentication
+      x-required-scope: authn:write
   /user_management/users:
     get:
       description: >-
@@ -19121,6 +19963,7 @@ paths:
       summary: List users
       tags:
         - user-management.users
+      x-required-scope: users:read
     post:
       description: Create a new user in the current environment.
       operationId: UserlandUsersController_create[0]
@@ -19201,6 +20044,7 @@ paths:
           optionalFields:
             hashed:
               - password_salt_position
+      x-required-scope: users:write
   /user_management/users/external_id/{external_id}:
     get:
       description: >-
@@ -19231,6 +20075,7 @@ paths:
       summary: Get a user by external ID
       tags:
         - user-management.users
+      x-required-scope: users:read
   /user_management/users/identities/{provider}/{idp_id}:
     get:
       description: >-
@@ -19279,6 +20124,7 @@ paths:
       summary: Get a user by identity
       tags:
         - user-management.users
+      x-required-scope: users:read
   /user_management/users/{id}:
     put:
       description: >-
@@ -19356,6 +20202,7 @@ paths:
           optionalFields:
             hashed:
               - password_salt_position
+      x-required-scope: users:write
     get:
       description: Get the details of an existing user.
       operationId: UserlandUsersController_get[0]
@@ -19383,6 +20230,7 @@ paths:
       summary: Get a user
       tags:
         - user-management.users
+      x-required-scope: users:read
     delete:
       description: >-
         Permanently deletes a user in the current environment. It cannot be
@@ -19408,6 +20256,7 @@ paths:
       summary: Delete a user
       tags:
         - user-management.users
+      x-required-scope: users:write
   /user_management/users/{id}/email_change/confirm:
     post:
       description: Confirms an email change using the one-time code received by the user.
@@ -19573,6 +20422,7 @@ paths:
       summary: Confirm email change
       tags:
         - user-management.users
+      x-required-scope: user_creds:write
   /user_management/users/{id}/email_change/send:
     post:
       description: >-
@@ -19628,6 +20478,7 @@ paths:
       tags:
         - user-management.users
       x-sends-email: true
+      x-required-scope: user_creds:write
   /user_management/users/{id}/email_verification/confirm:
     post:
       description: Verifies an email address using the one-time code received by the user.
@@ -19674,6 +20525,7 @@ paths:
       summary: Verify email
       tags:
         - user-management.users
+      x-required-scope: authn:write
   /user_management/users/{id}/email_verification/send:
     post:
       description: >-
@@ -19728,6 +20580,7 @@ paths:
       summary: Send verification email
       tags:
         - user-management.users
+      x-required-scope: authn:write
   /user_management/users/{id}/identities:
     get:
       description: >-
@@ -19795,6 +20648,7 @@ paths:
       summary: Get user identities
       tags:
         - user-management.users
+      x-required-scope: users:read
   /user_management/users/{id}/sessions:
     get:
       description: Get a list of all active sessions for a specific user.
@@ -20036,6 +20890,7 @@ paths:
       summary: List sessions
       tags:
         - user-management.users
+      x-required-scope: users:read
   /user_management/users/{userId}/api_keys:
     get:
       description: Get a list of API keys owned by a specific user.
@@ -20111,6 +20966,7 @@ paths:
       tags:
         - api_keys
       x-feature-flag: user-api-keys
+      x-required-scope: api_keys:read
     post:
       description: >-
         Create a new API key owned by a user. The user must have an active
@@ -20159,6 +21015,7 @@ paths:
       tags:
         - api_keys
       x-feature-flag: user-api-keys
+      x-required-scope: api_keys:write
   /user_management/users/{userId}/feature-flags:
     get:
       description: >-
@@ -20226,6 +21083,7 @@ paths:
       summary: List enabled feature flags for a user
       tags:
         - user-management.users.feature-flags
+      x-required-scope: flags:read
   /user_management/users/{user_id}/authorized_applications:
     get:
       description: Get a list of all Connect applications that the user has authorized.
@@ -20316,6 +21174,7 @@ paths:
       summary: List authorized applications
       tags:
         - user-management.users.authorized-applications
+      x-required-scope: connect:read
   /user_management/users/{user_id}/authorized_applications/{application_id}:
     delete:
       description: >-
@@ -20354,6 +21213,7 @@ paths:
       summary: Delete an authorized application
       tags:
         - user-management.users.authorized-applications
+      x-required-scope: connect:write
   /user_management/users/{user_id}/connected_accounts/{slug}:
     get:
       description: >-
@@ -20438,6 +21298,7 @@ paths:
       summary: Get a connected account
       tags:
         - user-management.data-providers
+      x-required-scope: pipes:read
     delete:
       description: >-
         Disconnects WorkOS's account for the user, including removing any stored
@@ -20527,6 +21388,7 @@ paths:
       summary: Delete a connected account
       tags:
         - user-management.data-providers
+      x-required-scope: pipes:write
     post:
       description: >-
         Imports a [connected account](/reference/pipes/connected-account) for a
@@ -20643,6 +21505,7 @@ paths:
       summary: Import a connected account
       tags:
         - user-management.data-providers
+      x-required-scope: pipes:write
     put:
       description: >-
         Updates a user's [connected account](/reference/pipes/connected-account)
@@ -20764,6 +21627,7 @@ paths:
       summary: Update a connected account
       tags:
         - user-management.data-providers
+      x-required-scope: pipes:write
   /user_management/users/{user_id}/data_providers:
     get:
       description: >-
@@ -20818,6 +21682,7 @@ paths:
       summary: List providers for a user
       tags:
         - user-management.data-providers
+      x-required-scope: pipes:read
   /user_management/users/{user_id}/pending_auths/revoke:
     post:
       description: Revoke pending authentications of the specified types for a user.
@@ -20870,6 +21735,7 @@ paths:
       summary: Revoke pending authentications
       tags:
         - user-management.users.authorized-applications
+      x-required-scope: connect:write
   /user_management/users/{userlandUserId}/auth_factors:
     post:
       description: >-
@@ -20907,6 +21773,7 @@ paths:
       summary: Enroll an authentication factor
       tags:
         - user-management.multi-factor-authentication
+      x-required-scope: user_creds:write
     get:
       description: >-
         Lists the [authentication
@@ -20972,6 +21839,7 @@ paths:
       summary: List authentication factors
       tags:
         - user-management.multi-factor-authentication
+      x-required-scope: users:read
   /user_management/waitlist_entries/{id}:
     delete:
       description: >-
@@ -21001,6 +21869,7 @@ paths:
       summary: Delete a waitlist entry
       tags:
         - user-management.waitlists
+      x-required-scope: users:write
   /user_management/waitlist_entries/{id}/approve:
     post:
       description: >-
@@ -21115,6 +21984,7 @@ paths:
       tags:
         - user-management.waitlists
       x-sends-email: true
+      x-required-scope: users:write
   /user_management/waitlist_entries/{id}/deny:
     post:
       description: >-
@@ -21217,6 +22087,7 @@ paths:
       summary: Deny a waitlist entry
       tags:
         - user-management.waitlists
+      x-required-scope: users:write
   /user_management/waitlists:
     get:
       description: >-
@@ -21276,6 +22147,7 @@ paths:
       summary: List waitlists
       tags:
         - user-management.waitlists
+      x-required-scope: users:read
   /user_management/waitlists/{id}:
     get:
       description: Get the details of an existing waitlist.
@@ -21308,6 +22180,7 @@ paths:
       summary: Get a waitlist
       tags:
         - user-management.waitlists
+      x-required-scope: users:read
   /user_management/waitlists/{id}/entries:
     get:
       description: Get a list of entries on a waitlist matching the criteria specified.
@@ -21450,6 +22323,7 @@ paths:
       summary: List waitlist entries
       tags:
         - user-management.waitlists
+      x-required-scope: users:read
     post:
       description: >-
         Add an email address to the waitlist. Email addresses are normalized and
@@ -21499,6 +22373,7 @@ paths:
       tags:
         - user-management.waitlists
       x-sends-email: true
+      x-required-scope: users:write
   /vault/v1/keys:
     get:
       description: >-
@@ -21557,6 +22432,7 @@ paths:
       summary: List keys
       tags:
         - vault
+      x-required-scope: vault:read
   /vault/v1/keys/data-key:
     post:
       description: >-
@@ -21598,6 +22474,7 @@ paths:
       summary: Create a data key
       tags:
         - vault
+      x-required-scope: vault:write
   /vault/v1/keys/decrypt:
     post:
       description: >-
@@ -21642,6 +22519,7 @@ paths:
       summary: Decrypt a data key
       tags:
         - vault
+      x-required-scope: vault:read
   /vault/v1/keys/metadata:
     put:
       description: >-
@@ -21682,6 +22560,7 @@ paths:
       summary: Get keys by context
       tags:
         - vault
+      x-required-scope: vault:read
   /vault/v1/keys/rekey:
     post:
       description: >-
@@ -21722,6 +22601,7 @@ paths:
       summary: Rekey a data key
       tags:
         - vault
+      x-required-scope: vault:write
   /vault/v1/keys/{id}:
     delete:
       description: >-
@@ -21778,6 +22658,7 @@ paths:
       summary: Delete a key
       tags:
         - vault
+      x-required-scope: vault:write
     get:
       description: Fetch the metadata of an encryption key.
       operationId: JumpWireWeb.KeyController.info
@@ -21805,6 +22686,7 @@ paths:
       summary: Get a key
       tags:
         - vault
+      x-required-scope: vault:read
     put:
       description: >-
         Set how often a key is automatically rotated. Automatic rotation is
@@ -21847,6 +22729,7 @@ paths:
       summary: Update a key's rotation period
       tags:
         - vault
+      x-required-scope: vault:write
   /vault/v1/kv:
     get:
       description: List all encrypted objects with cursor-based pagination.
@@ -21916,6 +22799,7 @@ paths:
       summary: List objects
       tags:
         - vault
+      x-required-scope: vault:read
     post:
       description: Encrypt and store a new key-value object.
       operationId: JumpWireWeb.DataVaultController.create
@@ -21955,6 +22839,7 @@ paths:
       summary: Create an object
       tags:
         - vault
+      x-required-scope: vault:write
   /vault/v1/kv/name/{name}:
     get:
       description: Fetch and decrypt an object by its unique name.
@@ -21989,6 +22874,7 @@ paths:
       summary: Read an object by name
       tags:
         - vault
+      x-required-scope: vault:read
   /vault/v1/kv/{id}:
     delete:
       description: Delete an encrypted object.
@@ -22036,6 +22922,7 @@ paths:
       summary: Delete an object
       tags:
         - vault
+      x-required-scope: vault:write
     get:
       description: Fetch and decrypt an object by its unique identifier.
       operationId: JumpWireWeb.DataVaultController.show_by_id
@@ -22069,6 +22956,7 @@ paths:
       summary: Read an object by ID
       tags:
         - vault
+      x-required-scope: vault:read
     put:
       description: Update the value of an existing encrypted object.
       operationId: JumpWireWeb.DataVaultController.update
@@ -22109,6 +22997,7 @@ paths:
       summary: Update an object
       tags:
         - vault
+      x-required-scope: vault:write
   /vault/v1/kv/{id}/metadata:
     get:
       description: Fetch metadata for an object without decrypting it.
@@ -22143,6 +23032,7 @@ paths:
       summary: Describe an object
       tags:
         - vault
+      x-required-scope: vault:read
   /vault/v1/kv/{id}/versions:
     get:
       description: Retrieve all versions for a specific object.
@@ -22177,6 +23067,7 @@ paths:
       summary: List object versions
       tags:
         - vault
+      x-required-scope: vault:read
   /webhook_endpoints:
     get:
       description: Get a list of all of your existing webhook endpoints.
@@ -22238,6 +23129,7 @@ paths:
       summary: List Webhook Endpoints
       tags:
         - webhooks
+      x-required-scope: webhooks:read
     post:
       description: Create a new webhook endpoint to receive event notifications.
       operationId: WebhookEndpointsController_create
@@ -22281,6 +23173,7 @@ paths:
       summary: Create a Webhook Endpoint
       tags:
         - webhooks
+      x-required-scope: webhooks:write
   /webhook_endpoints/{id}:
     get:
       description: Get the details of an existing webhook endpoint.
@@ -22309,6 +23202,7 @@ paths:
       summary: Get a Webhook Endpoint
       tags:
         - webhooks
+      x-required-scope: webhooks:read
     patch:
       description: Update the properties of an existing webhook endpoint.
       operationId: WebhookEndpointsController_update
@@ -22365,6 +23259,7 @@ paths:
       summary: Update a Webhook Endpoint
       tags:
         - webhooks
+      x-required-scope: webhooks:write
     delete:
       description: Delete an existing webhook endpoint.
       operationId: WebhookEndpointsController_delete
@@ -22388,6 +23283,7 @@ paths:
       summary: Delete a Webhook Endpoint
       tags:
         - webhooks
+      x-required-scope: webhooks:write
   /widgets/token:
     post:
       description: >-
@@ -22442,6 +23338,7 @@ paths:
       summary: Generate a widget token
       tags:
         - widgets
+      x-required-scope: widgets:write
 info:
   title: WorkOS
   description: WorkOS REST API
@@ -22526,6 +23423,14 @@ tags:
     description: Manage feature flags.
     externalDocs:
       url: https://workos.com/docs/reference/feature-flags
+  - name: feature-flags.rules
+    description: Manage the targeting rules of a feature flag.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags/rule
+  - name: feature-flags.target-types
+    description: Manage the custom target types a feature flag target may use.
+    externalDocs:
+      url: https://workos.com/docs/reference/feature-flags/target-type
   - name: feature-flags.targets
     description: Manage feature flag targets.
     externalDocs:
@@ -24379,6 +25284,57 @@ components:
           type: array
           items:
             type: string
+    CreateFlagRuleDto:
+      type: object
+      properties:
+        flag_slug:
+          type: string
+          description: The slug of the Feature Flag.
+          example: new-checkout
+        target_type:
+          type: string
+          description: >-
+            The type of target the rule holds: `organization`, `user`, or the
+            slug of a Flag Target Type registered for the project.
+          example: organization
+        value:
+          type: boolean
+          description: The value the rule serves to its targets.
+          example: false
+      required:
+        - flag_slug
+        - target_type
+        - value
+    CreateFlagTargetMembershipDto:
+      type: object
+      properties:
+        rule_id:
+          type: string
+          description: The ID of the Flag Rule to add the target to.
+          example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
+        target_id:
+          type: string
+          description: >-
+            The ID of the entity to target. For a rule of a built-in target type
+            this is a WorkOS Organization or User ID; for a custom target type
+            it is an identifier from your own domain model.
+          example: org_01EHWNCE74X7JSDV0X3SZ3KJNY
+      required:
+        - rule_id
+        - target_id
+    CreateFlagTargetTypeDto:
+      type: object
+      properties:
+        slug:
+          type: string
+          description: >-
+            A unique key used as the `target_type` of a Flag Target, scoped to
+            the project. Starts with a lowercase letter, followed by lowercase
+            letters, numbers, hyphens, or underscores, up to 64 characters.
+            `organization` and `user` are reserved.
+          example: workspace
+      required:
+        - slug
     CreateGroupDto:
       type: object
       properties:
@@ -25655,6 +26611,7 @@ components:
             The [role](/authkit/roles) that the recipient will receive when they
             join the organization in the invitation.
           example: admin
+          x-required-scope: authz:write
         expires_in_days:
           type: integer
           description: >-
@@ -25907,6 +26864,7 @@ components:
                     A single role identifier. Defaults to `member` or the
                     explicit default role. Mutually exclusive with `role_slugs`.
                   example: admin
+                  x-required-scope: authz:write
               required:
                 - role_slug
               not:
@@ -25928,6 +26886,7 @@ components:
                   type: array
                   items:
                     type: string
+                  x-required-scope: authz:write
               required:
                 - role_slugs
               not:
@@ -25962,6 +26921,7 @@ components:
                 A single role identifier. Defaults to `member` or the explicit
                 default role. Mutually exclusive with `role_slugs`.
               example: admin
+              x-required-scope: authz:write
           required:
             - role_slug
           not:
@@ -25982,6 +26942,7 @@ components:
               type: array
               items:
                 type: string
+              x-required-scope: authz:write
           required:
             - role_slugs
           not:
@@ -26059,6 +27020,7 @@ components:
                 - 'null'
               description: Whether the user's email has been verified.
               example: true
+              x-required-scope: user_creds:write
             metadata:
               type:
                 - object
@@ -26080,6 +27042,7 @@ components:
               pattern: ^[\x00-\x7F]+$
               description: The external ID of the user.
               example: f1ffa2b2-c20b-4d39-be5c-212726e11222
+              x-required-scope: user_creds:write
             ip_address:
               type:
                 - string
@@ -26137,6 +27100,7 @@ components:
                     `password_hash`, `password_hash_type`, and
                     `password_salt_position`.
                   example: strong_password_123!
+                  x-required-scope: user_creds:write
               required:
                 - password
               not:
@@ -26164,6 +27128,7 @@ components:
                     The hashed password to set for the user. Required with
                     `password_hash_type`. Mutually exclusive with `password`.
                   example: $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+                  x-required-scope: user_creds:write
                 password_hash_type:
                   type: string
                   enum: &ref_24
@@ -26179,6 +27144,7 @@ components:
                     when providing a `password_hash`. Required with
                     `password_hash`. Mutually exclusive with `password`.
                   example: bcrypt
+                  x-required-scope: user_creds:write
                 password_salt_position:
                   type: string
                   enum: &ref_25
@@ -26192,6 +27158,7 @@ components:
                     `password_hash` is provided. Defaults to `suffix`. Mutually
                     exclusive with `password`.
                   example: prefix
+                  x-required-scope: user_creds:write
               required:
                 - password_hash
                 - password_hash_type
@@ -26212,6 +27179,7 @@ components:
               format: email
               description: The email address of the user.
               example: marcelina.davis@example.com
+              x-required-scope: user_creds:write
             first_name:
               type: string
               description: The first name of the user.
@@ -26228,6 +27196,7 @@ components:
               type: boolean
               description: Whether the user's email has been verified.
               example: true
+              x-required-scope: user_creds:write
             metadata:
               type:
                 - object
@@ -26248,6 +27217,7 @@ components:
               pattern: ^[\x00-\x7F]+$
               description: The external ID of the user.
               example: f1ffa2b2-c20b-4d39-be5c-212726e11222
+              x-required-scope: user_creds:write
             locale:
               type:
                 - string
@@ -26287,6 +27257,7 @@ components:
                     `password_hash`, `password_hash_type`, and
                     `password_salt_position`.
                   example: strong_password_123!
+                  x-required-scope: user_creds:write
               required:
                 - password
               not:
@@ -26314,6 +27285,7 @@ components:
                     The hashed password to set for the user. Required with
                     `password_hash_type`. Mutually exclusive with `password`.
                   example: $2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy
+                  x-required-scope: user_creds:write
                 password_hash_type:
                   type: string
                   enum: *ref_24
@@ -26322,6 +27294,7 @@ components:
                     when providing a `password_hash`. Required with
                     `password_hash`. Mutually exclusive with `password`.
                   example: bcrypt
+                  x-required-scope: user_creds:write
                 password_salt_position:
                   type: string
                   enum: *ref_25
@@ -26333,6 +27306,7 @@ components:
                     `password_hash` is provided. Defaults to `suffix`. Mutually
                     exclusive with `password`.
                   example: prefix
+                  x-required-scope: user_creds:write
               required:
                 - password_hash
                 - password_hash_type
@@ -27328,12 +28302,15 @@ components:
         - email_verification_code_previously_used
         - email_verification_required
         - entities_not_found
+        - entity_already_exists_exception
         - entity_not_found
         - expires_in_days_too_long
         - expires_in_days_too_short
         - external_auth_session_already_completed
         - external_id_already_in_use
         - external_id_already_used
+        - flag_rule_already_exists_exception
+        - flag_target_already_exists
         - grant_revoked
         - group_membership_limit_exceeded
         - group_membership_update_overlap
@@ -27347,6 +28324,8 @@ components:
         - invalid_claim
         - invalid_credentials
         - invalid_email
+        - invalid_flag_target_id
+        - invalid_flag_target_type_slug
         - invalid_idp_sso_url
         - invalid_invite
         - invalid_issuer_metadata
@@ -27423,6 +28402,7 @@ components:
         - radar_sms_sign_in_challenge
         - rate_limit_exceeded
         - refresh_too_early
+        - reserved_flag_target_type_slug
         - resource_has_dependents
         - resource_limit_exceeded
         - resource_type_update_in_progress
@@ -27445,6 +28425,7 @@ components:
         - token_authentication_method_not_supported
         - too_many_failed_verification_attempts
         - too_many_sp_encryption_certs
+        - unregistered_flag_target_type
         - unsupported_invocation_type
         - user_already_exists
         - user_already_organization_member
@@ -27623,6 +28604,24 @@ components:
           example: origin
         constraints:
           type: object
+    ErrorBodyWithCodeErrors:
+      type: object
+      properties:
+        code:
+          $ref: '#/components/schemas/ErrorBodyCode'
+        message: &ref_31
+          type: string
+          description: A human-readable description of the error.
+          example: Validation failed.
+        errors: &ref_32
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorBodyWithCode'
+          description: The list of validation errors.
+      required: &ref_33
+        - code
+        - message
+        - errors
     ErrorBodyWithCodeStatusCode:
       type: object
       properties:
@@ -27659,24 +28658,6 @@ components:
       required:
         - code
         - message
-    ErrorBodyWithCodeErrors:
-      type: object
-      properties:
-        code:
-          $ref: '#/components/schemas/ErrorBodyCode'
-        message: &ref_31
-          type: string
-          description: A human-readable description of the error.
-          example: Validation failed.
-        errors: &ref_32
-          type: array
-          items:
-            $ref: '#/components/schemas/ErrorBodyWithCode'
-          description: The list of validation errors.
-      required: &ref_33
-        - code
-        - message
-        - errors
     ConnectionFinishErrorBody:
       type: object
       properties:
@@ -28236,6 +29217,27 @@ components:
           const: connection_type_not_updatable
         message: *ref_29
       required: *ref_30
+    InvalidRequestParametersErrorBodyWithErrors:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: invalid_request_parameters
+          const: invalid_request_parameters
+        message: *ref_31
+        errors: *ref_32
+      required: *ref_33
+    UnregisteredFlagTargetTypeErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The error code identifying the type of error.
+          example: unregistered_flag_target_type
+          const: unregistered_flag_target_type
+        message: *ref_29
+      required: *ref_30
     InvalidLogoutUriErrorBody:
       type: object
       properties:
@@ -28276,17 +29278,6 @@ components:
           const: entity_not_found
         message: *ref_29
       required: *ref_30
-    InvalidRequestParametersErrorBodyWithErrors:
-      type: object
-      properties:
-        code:
-          type: string
-          description: The error code identifying the type of error.
-          example: invalid_request_parameters
-          const: invalid_request_parameters
-        message: *ref_31
-        errors: *ref_32
-      required: *ref_33
     InvalidRefreshTokenErrorBody:
       type: object
       properties:
@@ -28993,6 +29984,7 @@ components:
             organization_id: org_01K8ZYT4AWJ6XP0E0S8CTBHE3P
           maxProperties: 10
           type: object
+          x-required-scope: vault:read
       required:
         - context
       title: CreateDataKeyRequest
@@ -29313,6 +30305,7 @@ components:
           example: >-
             V09TLkVLTS52MQBiZjUxY2NlYy03OGI0LTUyMDAtYjM4My0zNTczMGU3MWVmNjEBATEBJGJmNjVlMzI2LTQzYTAtNGIyMC04OGM0LTA3ZmYzZGU1NDM0YwF0YmY2NWUzMjYtNDNhMC00YjIwLTg4YzQtMDdmZjNkZTU0MzRj
           type: string
+          x-required-scope: vault:read
       required:
         - encrypted_keys
         - context
@@ -32954,6 +33947,7 @@ components:
       properties:
         object:
           type: string
+          description: Distinguishes the Flag Rule object.
           const: flag_rule
         id:
           type: string
@@ -32975,7 +33969,9 @@ components:
           type:
             - string
             - 'null'
-          description: The target type slug, if the rule targets a specific type.
+          description: >-
+            The type of target the rule holds: `organization`, `user`, or a
+            custom target type slug.
           example: organization
         position:
           type: integer
@@ -32984,10 +33980,16 @@ components:
           example: 0
         value_type:
           type: string
+          description: >-
+            The type of `value`. Only `boolean` is supported today; additional
+            types are reserved for future multivariate Feature Flags.
+          example: boolean
           const: boolean
         value:
           type: boolean
-          description: The value the Feature Flag evaluates to when the rule matches.
+          description: >-
+            The value the rule serves to its targets when it is the first rule
+            to match.
           example: false
         created_at:
           format: date-time
@@ -33059,7 +34061,7 @@ components:
               example: '2026-01-15T12:00:00.000Z'
             rule_id:
               type: string
-              description: The ID of the rule this target belongs to.
+              description: The ID of the Flag Rule this target belongs to.
               example: flag_rule_01EHZNVPK3SFK441A1RGBFSHRT
           required:
             - object
@@ -46300,6 +47302,156 @@ components:
           - *ref_51
         list_metadata:
           after: event_01EHZNVPK3SFK441A1RGBFSHRT
+    FlagRuleList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagRule'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: flag_rule_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: flag_rule_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
+    FlagTargetList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagTarget'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: flag_target_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: flag_target_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
+    FlagTargetType:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Distinguishes the Flag Target Type object.
+          const: flag_target_type
+        id:
+          type: string
+          description: Unique identifier of the Flag Target Type.
+          example: flag_target_type_01EHZNVPK3SFK441A1RGBFSHRT
+        slug:
+          type: string
+          description: >-
+            A unique key used as the `target_type` of a Flag Target, scoped to
+            the project.
+          example: workspace
+        created_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+        updated_at:
+          format: date-time
+          type: string
+          description: An ISO 8601 timestamp.
+          example: '2026-01-15T12:00:00.000Z'
+      required:
+        - object
+        - id
+        - slug
+        - created_at
+        - updated_at
+    FlagTargetTypeList:
+      type: object
+      properties:
+        object:
+          type: string
+          description: Indicates this is a list response.
+          const: list
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlagTargetType'
+          description: The list of records for the current page.
+        list_metadata:
+          type: object
+          properties:
+            before:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the start of the list.
+              example: flag_target_type_01HXYZ123456789ABCDEFGHIJ
+            after:
+              type:
+                - string
+                - 'null'
+              description: >-
+                An object ID that defines your place in the list. When the ID is
+                not present, you are at the end of the list.
+              example: flag_target_type_01HXYZ987654321KJIHGFEDCBA
+          required:
+            - before
+            - after
+          description: Pagination cursors for navigating between pages of results.
+      required:
+        - object
+        - data
+        - list_metadata
     JwtTemplate:
       type: object
       properties:
