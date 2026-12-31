@@ -35,6 +35,9 @@ const COLLISION_RENAMES: Record<string, string> = {
   ListModel: 'RoleList',
   // Double-List naming artifact
   EventListListMetadata: 'EventListMetadata',
+  // The shape-derived error name exceeds Elixir's module declaration line limit.
+  CompromisedPasswordRemediationRequiredErrorBodyWithCanSetPasswordInlinePendingAuthenticationTokenUser:
+    'CompromisedPasswordRemediationRequiredErrorBody',
   RadarAction: 'RadarListAction',
   RadarType: 'RadarListType',
 };

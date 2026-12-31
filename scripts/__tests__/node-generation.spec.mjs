@@ -47,3 +47,10 @@ test('Node keeps public names and discovers generated services from the SDK', ()
   assert.equal(node.schemaNameTransform('ClientApiTokenDto'), 'ClientApiTokenRequest');
   assert.equal(node.schemaNameTransform('WidgetSessionTokenDto'), 'WidgetSessionTokenRequest');
 });
+
+test('Node inherits the shortened compromised-password error schema name', () => {
+  const schema = 'CompromisedPasswordRemediationRequiredErrorBodyWithCanSetPasswordInlinePendingAuthenticationTokenUser';
+  const name = 'CompromisedPasswordRemediationRequiredErrorBody';
+  assert.equal(shared.schemaNameTransform(schema), name);
+  assert.equal(node.schemaNameTransform(schema), name);
+});
